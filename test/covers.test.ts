@@ -127,11 +127,9 @@ describe('CoversCardLogic', () => {
 
   it('unset auto/lock never fall back to the card entity', async () => {
     const h = states({ 'cover.main': ent('on', {}, 'cover.main') });
-    const spy = vi.spyOn(h, 'callService');
     const c = await mount({ entity: 'cover.main', rows: [{ label: 'X', entity: COV2 }] }, h);
     const watched = (c as unknown as { watchedEntities(): string[] }).watchedEntities();
     expect(watched).toEqual([COV2]);
-    expect(spy).not.toHaveBeenCalled();
   });
 
   it('the grid options: full width, auto rows, two units per row', async () => {

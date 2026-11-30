@@ -83,7 +83,7 @@ export function coverModel(
  * `styles` and `renderBody()`.
  */
 export abstract class CoversCardLogic extends BoberBaseCard<BoberCoversConfig> {
-  /** The element name of the card set's subclass, e.g. `bober-terminal-covers`. */
+  /** The element name of the card set's subclass, e.g. `<set>-covers`. */
   static cardType = '';
 
   static getConfigForm(): HaConfigForm {
