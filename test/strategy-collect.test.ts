@@ -75,7 +75,7 @@ describe('collectGroups', () => {
     );
 
   it('resolves entity area, then device area, then other', () => {
-    const { areas, other } = collectGroups(base());
+    const { areas, other } = collectGroups(base(), 'Other');
     expect(areas.map((a) => a.id)).toEqual(['hall', 'kitchen']);
     expect(areas[1]?.entities.map((e) => e.entity_id)).toEqual([
       'light.kitchen_ceiling',
@@ -99,7 +99,7 @@ describe('collectGroups', () => {
       },
       {},
     );
-    const { other } = collectGroups(h);
+    const { other } = collectGroups(h, 'Other');
     expect(other.entities.map((e) => [e.name, e.kind])).toEqual([
       ['Alpha', 'control'],
       ['b', 'control'],
@@ -126,7 +126,7 @@ describe('collectGroups', () => {
         },
       },
     );
-    expect(collectGroups(h).other.entities.map((e) => e.entity_id)).toEqual(['light.ok']);
+    expect(collectGroups(h, 'Other').other.entities.map((e) => e.entity_id)).toEqual(['light.ok']);
   });
 
   it('drops empty areas and ignores entities in unknown areas into other', () => {
@@ -134,14 +134,14 @@ describe('collectGroups', () => {
       areas: { x: { area_id: 'x', name: 'X' } },
       entities: { 'light.a': { entity_id: 'light.a', area_id: 'gone' } },
     });
-    const { areas, other } = collectGroups(h);
+    const { areas, other } = collectGroups(h, 'Other');
     expect(areas).toEqual([]);
     expect(other.entities).toHaveLength(1);
   });
 
   it('survives missing or empty registries', () => {
     for (const extra of [{}, { areas: {}, devices: {}, entities: {} }]) {
-      const { areas, other } = collectGroups(hass(st('light.a'), extra));
+      const { areas, other } = collectGroups(hass(st('light.a'), extra), 'Other');
       expect(areas).toEqual([]);
       expect(other.entities.map((e) => e.entity_id)).toEqual(['light.a']);
     }
@@ -153,12 +153,12 @@ describe('collectGroups', () => {
       devices: [] as never,
       entities: { 'light.a': null as never },
     });
-    expect(() => collectGroups(h)).not.toThrow();
+    expect(() => collectGroups(h, 'Other')).not.toThrow();
     const h2 = hass(st('light.a'), {
       areas: { k: null as never },
       entities: { 'light.a': { entity_id: 'light.a', area_id: 'k' } },
     });
-    expect(collectGroups(h2).other.entities).toHaveLength(1);
+    expect(collectGroups(h2, 'Other').other.entities).toHaveLength(1);
   });
 
   it('records a string device_class and ignores other values', () => {
@@ -168,7 +168,7 @@ describe('collectGroups', () => {
       ...st('binary_sensor.c'),
     });
     const byId = Object.fromEntries(
-      collectGroups(h).other.entities.map((x) => [x.entity_id, x.device_class]),
+      collectGroups(h, 'Other').other.entities.map((x) => [x.entity_id, x.device_class]),
     );
     expect(byId).toEqual({
       'binary_sensor.a': 'smoke',
@@ -176,7 +176,7 @@ describe('collectGroups', () => {
       'binary_sensor.c': undefined,
     });
     expect(
-      collectGroups(h).other.entities.find((x) => x.entity_id === 'binary_sensor.b'),
+      collectGroups(h, 'Other').other.entities.find((x) => x.entity_id === 'binary_sensor.b'),
     ).not.toHaveProperty('device_class');
   });
 
@@ -187,7 +187,9 @@ describe('collectGroups', () => {
       ...st('climate.c', { min_temp: 7 }),
       ...st('fan.d', { min_temp: 7, max_temp: 35 }),
     });
-    const byId = Object.fromEntries(collectGroups(h).other.entities.map((x) => [x.entity_id, x]));
+    const byId = Object.fromEntries(
+      collectGroups(h, 'Other').other.entities.map((x) => [x.entity_id, x]),
+    );
     expect(byId['climate.a']).toMatchObject({ min: 7, max: 35 });
     for (const id of ['climate.b', 'climate.c', 'fan.d']) {
       expect(byId[id]).not.toHaveProperty('min');
@@ -198,6 +200,7 @@ describe('collectGroups', () => {
   it('marks only the unassigned group as other', () => {
     const { areas, other } = collectGroups(
       hass({ ...st('fan.a') }, { areas: { other: { area_id: 'other', name: 'Other' } } }),
+      'Other',
     );
     expect(other.other).toBe(true);
     expect(areas).toEqual([]);

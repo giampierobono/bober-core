@@ -1,7 +1,7 @@
 import type { Group, Kind, StrategyEntity } from './collect';
 
 export interface StrategyOptions {
-  prompt?: string;
+  prompt: string;
   /** The temperature unit of the instance, passed to climate cards. */
   unit?: string;
 }
@@ -22,6 +22,37 @@ export interface LovelaceView {
 }
 
 type Card = Record<string, unknown>;
+
+/** Every word the generated dashboard shows; the set supplies it, the core only places it. */
+export interface StrategyCopy {
+  /** Prompt of the header cards when the dashboard config sets none. */
+  prompt: string;
+  /** Title of the landing view. */
+  homeTitle: string;
+  /** Name of the view for entities without an area. */
+  otherName: string;
+  /** Header command of the landing view. */
+  homeCommand: string;
+  /** Header command of an area view. */
+  groupCommand: (id: string) => string;
+  /** Section headings. */
+  sections: {
+    controls: string;
+    climate: string;
+    fansVacuums: string;
+    covers: string;
+    sensors: string;
+    cameras: string;
+  };
+  /** Title of a climate card, from the entity name. */
+  climateTitle: (name: string) => string;
+  /** Entity count of an area panel, e.g. `2 entities`. */
+  entityCount: (n: number) => string;
+  /** Body of an area panel: `activeTemplate` is a Jinja expression that renders the active count. */
+  areaSummary: (activeTemplate: string, count: string) => string;
+  /** The panel shown when there is nothing to list. */
+  noDevices: { title: string; body: string };
+}
 
 /** Binary-sensor device classes where `on` means something is wrong. */
 const PROBLEM_CLASSES = new Set([
@@ -90,6 +121,7 @@ function sectionsFor(
   entities: StrategyEntity[],
   opts: StrategyOptions,
   cardPrefix: string,
+  copy: StrategyCopy,
 ): LovelaceSection[] {
   const of = (...kinds: Kind[]): StrategyEntity[] => entities.filter((e) => kinds.includes(e.kind));
   const out: LovelaceSection[] = [];
@@ -98,29 +130,29 @@ function sectionsFor(
   };
 
   add(
-    'CONTROLS',
+    copy.sections.controls,
     of('control', 'select', 'number').map((e) => simple(`custom:${cardPrefix}-${e.kind}`)(e)),
   );
   add(
-    'CLIMATE',
+    copy.sections.climate,
     of('climate').map((e) => ({
       type: `custom:${cardPrefix}-setpoint`,
       entity: e.entity_id,
       target_entity: e.entity_id,
       attribute: 'current_temperature',
       target_attribute: 'temperature',
-      title: e.name.toUpperCase(),
+      title: copy.climateTitle(e.name),
       ...(opts.unit ? { unit: opts.unit } : {}),
       ...(e.min !== undefined && e.max !== undefined ? { min: e.min, max: e.max } : {}),
     })),
   );
-  add('FANS / VACUUMS', [
+  add(copy.sections.fansVacuums, [
     ...of('fan').map(simple(`custom:${cardPrefix}-fan`)),
     ...of('vacuum').map(simple(`custom:${cardPrefix}-vacuum`)),
   ]);
   const covers = of('cover');
   add(
-    'COVERS',
+    copy.sections.covers,
     covers.length > 0
       ? [
           {
@@ -131,7 +163,7 @@ function sectionsFor(
       : [],
   );
   const texts = of('text');
-  add('SENSORS', [
+  add(copy.sections.sensors, [
     ...of('measure').map((e) => ({
       type: `custom:${cardPrefix}-tile`,
       entity: e.entity_id,
@@ -141,7 +173,7 @@ function sectionsFor(
     ...(texts.length > 0 ? [{ type: `custom:${cardPrefix}-kv`, rows: texts.map(textRow) }] : []),
   ]);
   const images = of('image');
-  add('CAMERAS', [
+  add(copy.sections.cameras, [
     ...of('camera').map(simple(`custom:${cardPrefix}-camera`)),
     ...(images.length > 0
       ? [
@@ -162,6 +194,7 @@ export function viewForGroup(
   group: Group,
   opts: StrategyOptions,
   cardPrefix: string,
+  copy: StrategyCopy,
 ): LovelaceView {
   const view: LovelaceView = {
     title: group.name,
@@ -169,22 +202,25 @@ export function viewForGroup(
     type: 'sections',
     max_columns: MAX_COLUMNS,
     sections: [
-      header(opts, `ls ${group.id}`, cardPrefix),
-      ...sectionsFor(group.entities, opts, cardPrefix),
+      header(opts, copy.groupCommand(group.id), cardPrefix),
+      ...sectionsFor(group.entities, opts, cardPrefix, copy),
     ],
   };
   if (group.icon) view.icon = group.icon;
   return view;
 }
 
-function groupPanel(group: Group, cardPrefix: string): Card {
+function groupPanel(group: Group, cardPrefix: string, copy: StrategyCopy): Card {
   const n = group.entities.length;
-  const count = `${n} ${n === 1 ? 'entity' : 'entities'}`;
+  const count = copy.entityCount(n);
   const path = pathOf(group);
   // Names and friendly names stay out of templates; only a safe area id is embedded.
   const body =
     !group.other && SAFE_ID.test(group.id)
-      ? `{{ area_entities('${group.id}') | select('match', '(light|switch|fan)\\\\.') | select('is_state', 'on') | list | count }} on · ${count}`
+      ? copy.areaSummary(
+          `{{ area_entities('${group.id}') | select('match', '(light|switch|fan)\\\\.') | select('is_state', 'on') | list | count }}`,
+          count,
+        )
       : count;
   return {
     type: `custom:${cardPrefix}-panel`,
@@ -200,23 +236,24 @@ export function homeView(
   other: Group,
   opts: StrategyOptions,
   cardPrefix: string,
+  copy: StrategyCopy,
 ): LovelaceView {
   const groups = other.entities.length > 0 ? [...areas, other] : areas;
   const cards: Card[] =
     groups.length > 0
-      ? groups.map((g) => groupPanel(g, cardPrefix))
+      ? groups.map((g) => groupPanel(g, cardPrefix, copy))
       : [
           {
             type: `custom:${cardPrefix}-panel`,
-            title: 'NO.DEVICES',
-            body: 'add devices or areas in Home Assistant, then reload this dashboard',
+            title: copy.noDevices.title,
+            body: copy.noDevices.body,
           },
         ];
   return {
-    title: 'Home',
+    title: copy.homeTitle,
     path: 'home',
     type: 'sections',
     max_columns: MAX_COLUMNS,
-    sections: [header(opts, 'status', cardPrefix), { type: 'grid', cards }],
+    sections: [header(opts, copy.homeCommand, cardPrefix), { type: 'grid', cards }],
   };
 }

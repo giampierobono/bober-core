@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { defineDashboardStrategy } from '../src/strategy/dashboard';
+import type { StrategyCopy } from '../src/strategy/view';
 import type { HassEntity, HomeAssistant } from '../src/types';
 import { ent, hass } from './helpers';
 
@@ -10,7 +11,10 @@ interface StrategyClass {
   generate(
     config: { type: string; prompt?: unknown },
     hass: HomeAssistant,
-  ): Promise<{ title: string; views: { path: string; sections: { cards: unknown[] }[] }[] }>;
+  ): Promise<{
+    title: string;
+    views: { title: string; path: string; sections: { cards: unknown[] }[] }[];
+  }>;
 }
 
 function load(): StrategyClass {
@@ -18,13 +22,36 @@ function load(): StrategyClass {
   return customElements.get(TAG) as unknown as StrategyClass;
 }
 
+const COPY: StrategyCopy = {
+  prompt: 'bober@home:~$',
+  homeTitle: 'Home',
+  otherName: 'Other',
+  homeCommand: 'status',
+  groupCommand: (id) => `ls ${id}`,
+  sections: {
+    controls: 'CONTROLS',
+    climate: 'CLIMATE',
+    fansVacuums: 'FANS / VACUUMS',
+    covers: 'COVERS',
+    sensors: 'SENSORS',
+    cameras: 'CAMERAS',
+  },
+  climateTitle: (name) => name.toUpperCase(),
+  entityCount: (n) => `${n} ${n === 1 ? 'entity' : 'entities'}`,
+  areaSummary: (active, count) => `${active} on · ${count}`,
+  noDevices: {
+    title: 'NO.DEVICES',
+    body: 'add devices or areas in Home Assistant, then reload this dashboard',
+  },
+};
+
 const TERMINAL = {
   type: 'bober-terminal',
   cardPrefix: 'bober-terminal',
   docsUrl: 'https://github.com/giampierobono/bober-terminal-cards',
   name: 'Bober Terminal',
   description: 'Terminal-style dashboard generated from your areas and devices',
-  defaultPrompt: 'bober@home:~$',
+  copy: COPY,
 };
 
 const CONFIG = { type: 'custom:bober-terminal' };
@@ -163,6 +190,7 @@ describe('bober-terminal dashboard strategy', () => {
       docsUrl: 'https://example.com/docs',
       name: 'X Test',
       description: 'A test dashboard',
+      copy: { ...COPY, prompt: 'x>', homeTitle: 'Start' },
     });
     const cls = customElements.get('ll-strategy-dashboard-x-test') as unknown as StrategyClass;
     expect(typeof cls.generate).toBe('function');
@@ -180,5 +208,7 @@ describe('bober-terminal dashboard strategy', () => {
     expect(out.title).toBe('X Test');
     expect(JSON.stringify(out.views)).toContain('custom:xt-header');
     expect(JSON.stringify(out.views)).not.toContain('bober-terminal');
+    expect(out.views[0]?.title).toBe('Start');
+    expect(promptOf(out.views[0])).toBe('x>');
   });
 });

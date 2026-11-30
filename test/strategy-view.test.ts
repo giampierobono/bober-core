@@ -1,9 +1,37 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Group, Kind, StrategyEntity } from '../src/strategy/collect';
-import { homeView, literal, type StrategyOptions, viewForGroup } from '../src/strategy/view';
+import {
+  homeView,
+  literal,
+  type StrategyCopy,
+  type StrategyOptions,
+  viewForGroup,
+} from '../src/strategy/view';
 
 const PREFIX = 'bober-terminal';
+const COPY: StrategyCopy = {
+  prompt: 'bober@home:~$',
+  homeTitle: 'Home',
+  otherName: 'Other',
+  homeCommand: 'status',
+  groupCommand: (id) => `ls ${id}`,
+  sections: {
+    controls: 'CONTROLS',
+    climate: 'CLIMATE',
+    fansVacuums: 'FANS / VACUUMS',
+    covers: 'COVERS',
+    sensors: 'SENSORS',
+    cameras: 'CAMERAS',
+  },
+  climateTitle: (name) => name.toUpperCase(),
+  entityCount: (n) => `${n} ${n === 1 ? 'entity' : 'entities'}`,
+  areaSummary: (active, count) => `${active} on · ${count}`,
+  noDevices: {
+    title: 'NO.DEVICES',
+    body: 'add devices or areas in Home Assistant, then reload this dashboard',
+  },
+};
 const opts: StrategyOptions = { prompt: 'bober@home:~$' };
 const e = (kind: Kind, id: string, name = id, device_class?: string): StrategyEntity => ({
   entity_id: id,
@@ -22,7 +50,7 @@ const other = (entities: StrategyEntity[] = []): Group => ({
   other: true,
   entities,
 });
-const cardsOf = (g: Group) => viewForGroup(g, opts, PREFIX).sections.slice(1);
+const cardsOf = (g: Group) => viewForGroup(g, opts, PREFIX, COPY).sections.slice(1);
 const find = (g: Group, type: string) =>
   cardsOf(g)
     .flatMap((s) => s.cards)
@@ -30,7 +58,7 @@ const find = (g: Group, type: string) =>
 
 describe('viewForGroup', () => {
   it('builds the header section', () => {
-    const v = viewForGroup(grp([]), opts, PREFIX);
+    const v = viewForGroup(grp([]), opts, PREFIX, COPY);
     expect(v).toMatchObject({
       path: 'area-kitchen',
       title: 'Kitchen',
@@ -54,8 +82,10 @@ describe('viewForGroup', () => {
   });
 
   it('keeps other as other and carries the icon', () => {
-    expect(viewForGroup(other(), opts, PREFIX).path).toBe('other');
-    expect(viewForGroup({ ...grp([]), icon: 'mdi:sofa' }, opts, PREFIX).icon).toBe('mdi:sofa');
+    expect(viewForGroup(other(), opts, PREFIX, COPY).path).toBe('other');
+    expect(viewForGroup({ ...grp([]), icon: 'mdi:sofa' }, opts, PREFIX, COPY).icon).toBe(
+      'mdi:sofa',
+    );
   });
 
   it('maps kinds in family order, each section with a title card', () => {
@@ -93,7 +123,7 @@ describe('viewForGroup', () => {
       title: 'HALL',
     });
     expect(
-      viewForGroup(grp([e('climate', 'climate.h', 'Hall')]), { ...opts, unit: '°C' }, PREFIX)
+      viewForGroup(grp([e('climate', 'climate.h', 'Hall')]), { ...opts, unit: '°C' }, PREFIX, COPY)
         .sections[1]?.cards[1],
     ).toMatchObject({ unit: '°C' });
     expect(secs[2]?.cards.slice(1).map((c) => c.type)).toEqual([
@@ -166,7 +196,7 @@ describe('viewForGroup', () => {
 describe('climate scale', () => {
   const climate = (min?: number, max?: number): Group =>
     grp([{ ...e('climate', 'climate.h', 'Hall'), ...(min === undefined ? {} : { min, max }) }]);
-  const setpoint = (g: Group, o = opts) => viewForGroup(g, o, PREFIX).sections[1]?.cards[1];
+  const setpoint = (g: Group, o = opts) => viewForGroup(g, o, PREFIX, COPY).sections[1]?.cards[1];
 
   it('passes the unit and the entity scale', () => {
     expect(setpoint(climate(7, 35), { ...opts, unit: '°F' })).toMatchObject({
@@ -189,9 +219,9 @@ describe('an area called other', () => {
 
   it('gets its own path and the on-count body next to the real Other group', () => {
     const real = other([e('fan', 'fan.o')]);
-    expect(viewForGroup(area, opts, PREFIX).path).toBe('area-other');
-    expect(viewForGroup(real, opts, PREFIX).path).toBe('other');
-    const panels = homeView([area], real, opts, PREFIX).sections[1]?.cards;
+    expect(viewForGroup(area, opts, PREFIX, COPY).path).toBe('area-other');
+    expect(viewForGroup(real, opts, PREFIX, COPY).path).toBe('other');
+    const panels = homeView([area], real, opts, PREFIX, COPY).sections[1]?.cards;
     expect(panels[0]?.body).toContain("area_entities('other')");
     expect(panels[0]?.tap_action).toEqual({ action: 'navigate', navigation_path: 'area-other' });
     expect(panels[1]?.body).toBe('1 entity');
@@ -205,6 +235,7 @@ describe('homeView', () => {
       other([e('fan', 'fan.o')]),
       opts,
       PREFIX,
+      COPY,
     );
     expect(v).toMatchObject({ path: 'home', title: 'Home' });
     expect(v.sections[0]?.cards[0]).toMatchObject({ command: 'status', prompt: opts.prompt });
@@ -226,17 +257,23 @@ describe('homeView', () => {
   });
 
   it('counts entities in plural', () => {
-    const v = homeView([grp([])], other([e('fan', 'fan.a'), e('fan', 'fan.b')]), opts, PREFIX);
+    const v = homeView(
+      [grp([])],
+      other([e('fan', 'fan.a'), e('fan', 'fan.b')]),
+      opts,
+      PREFIX,
+      COPY,
+    );
     expect((v.sections[1]?.cards[1] as { body: string }).body).toBe('2 entities');
   });
 
   it('skips an empty other', () => {
-    const v = homeView([grp([])], other(), opts, PREFIX);
+    const v = homeView([grp([])], other(), opts, PREFIX, COPY);
     expect(v.sections[1]?.cards).toHaveLength(1);
   });
 
   it('explains an empty instance', () => {
-    const v = homeView([], other(), opts, PREFIX);
+    const v = homeView([], other(), opts, PREFIX, COPY);
     expect(v.sections).toHaveLength(2);
     expect(v.sections[1]?.cards).toEqual([
       {
@@ -292,7 +329,10 @@ describe('unsafe text', () => {
       'ok',
       name,
     );
-    const views = [viewForGroup(bad, opts, PREFIX), homeView([bad], other(), opts, PREFIX)];
+    const views = [
+      viewForGroup(bad, opts, PREFIX, COPY),
+      homeView([bad], other(), opts, PREFIX, COPY),
+    ];
     // Cards whose title/label/body are templates: any markup there must be a literal.
     const templated = new Set(['custom:bober-terminal-tile', 'custom:bober-terminal-panel']);
     let literals = 0;
@@ -322,12 +362,13 @@ describe('unsafe text', () => {
       grp([e('cover', 'cover.c', evil), e('text', 'sensor.t', evil)]),
       opts,
       PREFIX,
+      COPY,
     );
     expect(JSON.stringify(v)).toContain(evil);
   });
 
   it.each(["a'b", 'Kitchen', 'a-b', "x') }}{{ 1", ''])('plain body for id %j', (id) => {
-    const v = homeView([grp([e('fan', 'fan.f')], id, evil)], other(), opts, PREFIX);
+    const v = homeView([grp([e('fan', 'fan.f')], id, evil)], other(), opts, PREFIX, COPY);
     const panel = v.sections[1]?.cards[0];
     expect(panel.body).toBe('1 entity');
     expect(JSON.stringify(panel)).not.toContain('area_entities');
@@ -351,9 +392,9 @@ describe('card prefix', () => {
       e('image', 'image.i'),
     ]);
     const views = [
-      viewForGroup(all, opts, 'boberopia'),
-      homeView([all], other([e('fan', 'fan.o')]), opts, 'boberopia'),
-      homeView([], other(), opts, 'boberopia'),
+      viewForGroup(all, opts, 'boberopia', COPY),
+      homeView([all], other([e('fan', 'fan.o')]), opts, 'boberopia', COPY),
+      homeView([], other(), opts, 'boberopia', COPY),
     ];
     const types: string[] = [];
     const walk = (x: unknown): void => {
@@ -368,5 +409,64 @@ describe('card prefix', () => {
     expect(types.length).toBeGreaterThan(10);
     for (const t of types) expect(t.startsWith('custom:boberopia-')).toBe(true);
     expect(JSON.stringify(views)).not.toContain('bober-terminal');
+  });
+});
+
+describe('copy', () => {
+  const OTHER_COPY: StrategyCopy = {
+    prompt: 'p>',
+    homeTitle: 'Casa',
+    otherName: 'Altro',
+    homeCommand: 'home-cmd',
+    groupCommand: (id) => `cmd:${id}`,
+    sections: {
+      controls: 'c1',
+      climate: 'c2',
+      fansVacuums: 'c3',
+      covers: 'c4',
+      sensors: 'c5',
+      cameras: 'c6',
+    },
+    climateTitle: (name) => `<${name}>`,
+    entityCount: (n) => `n=${n}`,
+    areaSummary: (active, count) => `${count}|${active}`,
+    noDevices: { title: 'none', body: 'nothing here' },
+  };
+  const all = grp([
+    e('control', 'light.l'),
+    e('climate', 'climate.h', 'Hall'),
+    e('fan', 'fan.f'),
+    e('cover', 'cover.c'),
+    e('measure', 'sensor.m'),
+    e('camera', 'camera.c'),
+  ]);
+
+  it('takes every word of an area view from the given copy', () => {
+    const v = viewForGroup(all, opts, PREFIX, OTHER_COPY);
+    expect(v.sections[0]?.cards[0]).toMatchObject({ command: 'cmd:kitchen' });
+    expect(v.sections.slice(1).map((s) => (s.cards[0] as { title: string }).title)).toEqual([
+      'c1',
+      'c2',
+      'c3',
+      'c4',
+      'c5',
+      'c6',
+    ]);
+    expect(v.sections[2]?.cards[1]).toMatchObject({ title: '<Hall>' });
+  });
+
+  it('takes every word of the home view from the given copy', () => {
+    const v = homeView([all], other([e('fan', 'fan.o')]), opts, PREFIX, OTHER_COPY);
+    expect(v.title).toBe('Casa');
+    expect(v.sections[0]?.cards[0]).toMatchObject({ command: 'home-cmd' });
+    const body = (v.sections[1]?.cards[0] as { body: string }).body;
+    expect(body.startsWith('n=6|{{ area_entities(')).toBe(true);
+    expect((v.sections[1]?.cards[1] as { body: string }).body).toBe('n=1');
+    expect(v.sections[1]?.cards.length).toBe(2);
+    const empty = homeView([], other(), opts, PREFIX, OTHER_COPY);
+    expect(empty.sections[1]?.cards).toEqual([
+      { type: 'custom:bober-terminal-panel', title: 'none', body: 'nothing here' },
+    ]);
+    expect(JSON.stringify(v) + JSON.stringify(empty)).not.toMatch(/Home|status|NO\.DEVICES/);
   });
 });

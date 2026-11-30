@@ -95,7 +95,10 @@ function nameOf(entityId: string, state: HassEntity): string {
 }
 
 /** Groups the supported entities by area; entities without an area go to `other`. */
-export function collectGroups(hass: HomeAssistant): { areas: Group[]; other: Group } {
+export function collectGroups(
+  hass: HomeAssistant,
+  otherName: string,
+): { areas: Group[]; other: Group } {
   const entities = registry(hass.entities);
   const devices = registry(hass.devices);
   const areaRegistry = registry(hass.areas);
@@ -158,6 +161,6 @@ export function collectGroups(hass: HomeAssistant): { areas: Group[]; other: Gro
   areas.sort((a, b) => a.name.localeCompare(b.name));
   return {
     areas,
-    other: { id: 'other', name: 'Other', other: true, entities: sortEntities(other) },
+    other: { id: 'other', name: otherName, other: true, entities: sortEntities(other) },
   };
 }
