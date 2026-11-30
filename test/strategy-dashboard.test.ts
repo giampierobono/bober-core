@@ -1,0 +1,184 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { defineDashboardStrategy } from '../src/strategy/dashboard';
+import type { HassEntity, HomeAssistant } from '../src/types';
+import { ent, hass } from './helpers';
+
+const TAG = 'll-strategy-dashboard-bober-terminal';
+
+interface StrategyClass {
+  generate(
+    config: { type: string; prompt?: unknown },
+    hass: HomeAssistant,
+  ): Promise<{ title: string; views: { path: string; sections: { cards: unknown[] }[] }[] }>;
+}
+
+function load(): StrategyClass {
+  defineDashboardStrategy(TERMINAL);
+  return customElements.get(TAG) as unknown as StrategyClass;
+}
+
+const TERMINAL = {
+  type: 'bober-terminal',
+  cardPrefix: 'bober-terminal',
+  docsUrl: 'https://github.com/giampierobono/bober-terminal-cards',
+  name: 'Bober Terminal',
+  description: 'Terminal-style dashboard generated from your areas and devices',
+  defaultPrompt: 'bober@home:~$',
+};
+
+const CONFIG = { type: 'custom:bober-terminal' };
+
+const promptOf = (view: { sections: { cards: unknown[] }[] }): unknown =>
+  (view.sections[0]?.cards[0] as { prompt?: unknown }).prompt;
+
+describe('bober-terminal dashboard strategy', () => {
+  it('defines the strategy element', () => {
+    const cls = load();
+    expect(cls).toBeDefined();
+    expect(typeof cls.generate).toBe('function');
+  });
+
+  it('registers one customStrategies entry, even when imported twice', () => {
+    load();
+    vi.resetModules();
+    load();
+    defineDashboardStrategy(TERMINAL);
+    const entries = (window.customStrategies ?? []).filter((s) => s.type === 'bober-terminal');
+    expect(entries).toEqual([
+      {
+        type: 'bober-terminal',
+        strategyType: 'dashboard',
+        name: 'Bober Terminal',
+        description: 'Terminal-style dashboard generated from your areas and devices',
+        documentationURL: 'https://github.com/giampierobono/bober-terminal-cards#strategy',
+      },
+    ]);
+  });
+
+  it('returns home, the areas, then other', async () => {
+    const cls = load();
+    const h = hass(
+      {
+        'light.a': ent('on', {}, 'light.a'),
+        'light.b': ent('on', {}, 'light.b'),
+        'light.loose': ent('on', {}, 'light.loose'),
+      },
+      {
+        areas: {
+          zeta: { area_id: 'zeta', name: 'Zeta' },
+          alpha: { area_id: 'alpha', name: 'Alpha' },
+        },
+        entities: {
+          'light.a': { entity_id: 'light.a', area_id: 'zeta' },
+          'light.b': { entity_id: 'light.b', area_id: 'alpha' },
+        },
+      },
+    );
+    const out = await cls.generate(CONFIG, h);
+    expect(out.title).toBe('Bober Terminal');
+    expect(out.views.map((v) => v.path)).toEqual(['home', 'area-alpha', 'area-zeta', 'other']);
+    expect(promptOf(out.views[0])).toBe('bober@home:~$');
+  });
+
+  it('leaves out other when every entity has an area', async () => {
+    const cls = load();
+    const h = hass(
+      { 'light.a': ent('on', {}, 'light.a') },
+      {
+        areas: { alpha: { area_id: 'alpha', name: 'Alpha' } },
+        entities: { 'light.a': { entity_id: 'light.a', area_id: 'alpha' } },
+      },
+    );
+    const out = await cls.generate(CONFIG, h);
+    expect(out.views.map((v) => v.path)).toEqual(['home', 'area-alpha']);
+  });
+
+  it('passes the temperature unit of the instance to climate cards', async () => {
+    const cls = load();
+    const states = { 'climate.h': ent('heat', { min_temp: 5, max_temp: 30 }, 'climate.h') };
+    const withUnit = hass(states, {
+      config: { unit_system: { temperature: '°F' } },
+    });
+    const out = await cls.generate(CONFIG, withUnit);
+    const climate = (o: typeof out) => JSON.stringify(o.views[1]?.sections);
+    expect(climate(out)).toContain('"unit":"°F"');
+    expect(climate(out)).toContain('"min":5,"max":30');
+    expect(climate(await cls.generate(CONFIG, hass(states)))).not.toContain('"unit"');
+    const junk = hass(states, { config: { unit_system: { temperature: 5 } } });
+    expect(climate(await cls.generate(CONFIG, junk))).not.toContain('"unit"');
+  });
+
+  it('uses a string prompt and falls back to the default otherwise', async () => {
+    const cls = load();
+    const h = hass({});
+    const custom = await cls.generate({ ...CONFIG, prompt: 'me@box:~$' }, h);
+    expect(promptOf(custom.views[0])).toBe('me@box:~$');
+    for (const prompt of [42, null, { a: 1 }, '']) {
+      const out = await cls.generate({ ...CONFIG, prompt }, h);
+      expect(promptOf(out.views[0])).toBe('bober@home:~$');
+    }
+  });
+
+  it('builds a home view from states alone (no registries)', async () => {
+    const cls = load();
+    const h = { states: { 'light.a': ent('on', {}, 'light.a') } } as unknown as HomeAssistant;
+    const out = await cls.generate(CONFIG, h);
+    expect(out.views.map((v) => v.path)).toEqual(['home', 'other']);
+    const empty = await cls.generate(CONFIG, { states: {} } as unknown as HomeAssistant);
+    expect(empty.views.map((v) => v.path)).toEqual(['home']);
+  });
+
+  it('gives 2000 entities in 50 areas 52 views in under 100 ms', async () => {
+    const cls = load();
+    const domains = ['light', 'switch', 'sensor', 'binary_sensor', 'cover', 'fan', 'number'];
+    const states: Record<string, HassEntity> = {};
+    const entities: Record<string, { entity_id: string; area_id?: string }> = {};
+    const areas: Record<string, { area_id: string; name: string }> = {};
+    for (let a = 0; a < 50; a++) areas[`area_${a}`] = { area_id: `area_${a}`, name: `Area ${a}` };
+    for (let i = 0; i < 2000; i++) {
+      const id = `${domains[i % domains.length]}.e${i}`;
+      states[id] = ent('on', { unit_of_measurement: 'W', friendly_name: `Entity ${i}` }, id);
+      // Every 40th entity has no area, so the other view exists too.
+      entities[id] =
+        i % 40 === 0 ? { entity_id: id } : { entity_id: id, area_id: `area_${i % 50}` };
+    }
+    const h = hass(states, { areas, entities });
+    let best = Infinity;
+    let out: Awaited<ReturnType<StrategyClass['generate']>> | undefined;
+    for (let run = 0; run < 3; run++) {
+      const t0 = performance.now();
+      out = await cls.generate(CONFIG, h);
+      best = Math.min(best, performance.now() - t0);
+    }
+    expect(out!.views).toHaveLength(52);
+    expect(new Set(out!.views.map((v) => v.path)).size).toBe(52);
+    expect(best).toBeLessThan(100);
+  });
+
+  it('defines the strategy element and picker entry for the given type', async () => {
+    defineDashboardStrategy({
+      type: 'x-test',
+      cardPrefix: 'xt',
+      docsUrl: 'https://example.com/docs',
+      name: 'X Test',
+      description: 'A test dashboard',
+    });
+    const cls = customElements.get('ll-strategy-dashboard-x-test') as unknown as StrategyClass;
+    expect(typeof cls.generate).toBe('function');
+    const entries = (window.customStrategies ?? []).filter((s) => s.type === 'x-test');
+    expect(entries).toEqual([
+      {
+        type: 'x-test',
+        strategyType: 'dashboard',
+        name: 'X Test',
+        description: 'A test dashboard',
+        documentationURL: 'https://example.com/docs#strategy',
+      },
+    ]);
+    const out = await cls.generate({ type: 'custom:x-test' }, hass({ 'light.a': ent('on') }));
+    expect(out.title).toBe('X Test');
+    expect(JSON.stringify(out.views)).toContain('custom:xt-header');
+    expect(JSON.stringify(out.views)).not.toContain('bober-terminal');
+  });
+});
