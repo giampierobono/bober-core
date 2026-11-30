@@ -22,7 +22,7 @@ export default defineConfig(
       // One import statement per module (plus a separate `import type` where
       // a side-effect import registers a card whose class is only a type).
       'no-duplicate-imports': ['error', { allowSeparateTypeImports: true }],
-      // Markup from strings goes through renderMarkup (src/shared/markup.ts),
+      // Markup from strings goes through renderMarkup (src/markup.ts),
       // whose inert <template> parse is the one allowed innerHTML. Every other
       // way to turn a string into live DOM is banned as well.
       'no-restricted-syntax': [
@@ -101,7 +101,7 @@ export default defineConfig(
     rules: { 'no-console': 'error' },
   },
 
-  // Tests: relax the few strict rules that fight test idioms (see CONTRIBUTING.md).
+  // Tests: relax the few strict rules that fight test idioms.
   {
     files: ['test/**/*.ts'],
     rules: {
