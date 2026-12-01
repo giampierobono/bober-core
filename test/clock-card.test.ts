@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type BoberClockConfig,
   ClockCardLogic,
-  formatClock,
+  formatClockTokens,
   NIGHT_HIDE_MS,
 } from '../src/cards/clock';
 import type { HassConnection, HomeAssistant } from '../src/types';
@@ -61,7 +61,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('formatClock', () => {
+describe('formatClockTokens', () => {
   const d = new Date(2026, 11, 1, 17, 5, 9);
   it.each([
     ['HH:mm', '17:05'],
@@ -74,12 +74,12 @@ describe('formatClock', () => {
     ['[at] HH[h]', 'at 17h'],
     ['M', '12'],
   ])('%s -> %s', (fmt, out) => {
-    expect(formatClock(d, fmt)).toBe(out);
+    expect(formatClockTokens(d, fmt)).toBe(out);
   });
   it('formats midnight and noon on the 12-hour clock', () => {
-    expect(formatClock(new Date(2026, 0, 5, 0, 0), 'h A')).toBe('12 AM');
-    expect(formatClock(new Date(2026, 0, 5, 12, 0), 'h A')).toBe('12 PM');
-    expect(formatClock(new Date(2026, 0, 5, 0, 0), 'HH')).toBe('00');
+    expect(formatClockTokens(new Date(2026, 0, 5, 0, 0), 'h A')).toBe('12 AM');
+    expect(formatClockTokens(new Date(2026, 0, 5, 12, 0), 'h A')).toBe('12 PM');
+    expect(formatClockTokens(new Date(2026, 0, 5, 0, 0), 'HH')).toBe('00');
   });
 });
 

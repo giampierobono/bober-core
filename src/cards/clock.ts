@@ -18,9 +18,9 @@ export interface BoberClockConfig {
   body?: string;
   /** `input_boolean` / `binary_sensor`: the night overlay shows while it is `on`. */
   night_entity?: string;
-  /** Tokens of {@link formatClock}; default `HH:mm`. */
+  /** Tokens of {@link formatClockTokens}; default `HH:mm`. */
   time_format?: string | null;
-  /** Tokens of {@link formatClock}; default `ddd D MMMM`. */
+  /** Tokens of {@link formatClockTokens}; default `ddd D MMMM`. */
   date_format?: string | null;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
@@ -92,7 +92,7 @@ const TOKEN_RE = /\[([^\]]*)\]|YYYY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|H|hh|h|mm|A/g
  * (Tue); `DD` (01), `D`; `HH` (00-23), `H`; `hh` (01-12), `h`; `mm`; `A`
  * (AM/PM). Text in `[...]` is literal; any other character is kept as is.
  */
-export function formatClock(d: Date, format: string): string {
+export function formatClockTokens(d: Date, format: string): string {
   return format.replace(
     TOKEN_RE,
     (token, literal: string | undefined) =>
@@ -232,12 +232,12 @@ export abstract class ClockCardLogic extends BoberBaseCard<BoberClockConfig> {
 
   /** The time now, in `time_format` (default {@link DEFAULT_TIME_FORMAT}). */
   protected timeText(): string {
-    return formatClock(new Date(), this.config.time_format || DEFAULT_TIME_FORMAT);
+    return formatClockTokens(new Date(), this.config.time_format || DEFAULT_TIME_FORMAT);
   }
 
   /** The date now, in `date_format` (default {@link DEFAULT_DATE_FORMAT}). */
   protected dateText(): string {
-    return formatClock(new Date(), this.config.date_format || DEFAULT_DATE_FORMAT);
+    return formatClockTokens(new Date(), this.config.date_format || DEFAULT_DATE_FORMAT);
   }
 
   /** Whether `body` is set. */
