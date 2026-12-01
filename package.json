@@ -1,6 +1,6 @@
 {
   "name": "bober-core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shared, look-neutral logic of the Bober Lovelace card sets",
   "type": "module",
   "license": "MIT",
