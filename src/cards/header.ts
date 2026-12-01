@@ -102,7 +102,7 @@ export type HeaderIssue =
 
 /**
  * The issues the header lists: failed checks, crossed limits and the problems
- * entity's fault, in that order (template `hk_header`).
+ * entity's fault, in that order.
  */
 export function headerIssues(hass: HomeAssistant | undefined, c: BoberHeaderConfig): HeaderIssue[] {
   const issues: HeaderIssue[] = [];

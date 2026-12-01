@@ -52,7 +52,7 @@ export const DEFAULT_DATE_FORMAT = 'ddd D MMMM';
 /** How long a tap hides the night overlay. */
 export const NIGHT_HIDE_MS = 60_000;
 
-/** English names, like the source's `en-GB` formatting. */
+/** English names (`en-GB`). */
 const names = (options: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat('en-GB', options);
   return (d: Date) => f.format(d);
@@ -165,7 +165,7 @@ export abstract class ClockCardLogic extends BoberBaseCard<BoberClockConfig> {
     return [c.entity, c.night_entity].filter((id): id is string => !!id);
   }
 
-  /** The time shows minutes; 10 s like the source. */
+  /** The time shows minutes, so a 10 s tick is enough. */
   protected tickMs(): number {
     return 10_000;
   }

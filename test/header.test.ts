@@ -319,10 +319,18 @@ describe('HeaderCardLogic', () => {
       const { connection, subs } = mockConnection();
       const card = await mount(TPL, connection);
       await flush();
+      // What each render reads as meta, so the coalesced update must render the result.
+      const seen: string[] = [];
+      const body = card as unknown as { renderBody(): unknown };
+      const original = body.renderBody.bind(card);
+      vi.spyOn(body, 'renderBody').mockImplementation(() => {
+        seen.push(view(card).metaText());
+        return original();
+      });
       card.hass = hc(connection, { 'sensor.z': '2' });
       subs[0].cb({ result: 'RAINY' });
       await card.updateComplete;
-      expect(view(card).metaText()).toBe('RAINY');
+      expect(seen).toEqual(['RAINY']);
     });
 
     it('does not subscribe for plain text or without hass', async () => {
