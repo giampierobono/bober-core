@@ -40,17 +40,22 @@ describe('kvRowModel', () => {
   it('formats ago, date, scale/decimals and plain states', () => {
     expect(
       kvRowModel({ entity: 's.a', label: 'L', format: 'ago' }, st('2026-11-29T11:55:00Z'), NOW),
-    ).toMatchObject({ text: '5M AGO', humanize: false });
+    ).toMatchObject({
+      text: '2026-11-29T11:55:00Z',
+      kind: 'ago',
+      ago: { value: 5, unit: 'm', justNow: false },
+    });
     expect(
       kvRowModel({ entity: 's.a', label: 'L', scale: 0.001, decimals: 1 }, st('2500'), NOW),
-    ).toMatchObject({ text: '2.5', humanize: false });
+    ).toMatchObject({ text: '2.5', kind: 'value', ago: null });
     expect(kvRowModel({ entity: 's.a', label: 'L' }, st('not_home'), NOW)).toMatchObject({
       text: 'not_home',
-      humanize: true,
+      kind: 'state',
     });
     expect(kvRowModel({ entity: 's.a', label: 'L', attribute: 'x' }, st('1'), NOW)).toEqual({
       text: null,
-      humanize: false,
+      kind: 'state',
+      ago: null,
       unit: '',
       status: 'dead',
     });
@@ -83,7 +88,7 @@ describe('kvRowModel', () => {
     expect(text(row, st(at), prof({ date_format: 'YMD', time_format: '12' }))).toBe(
       '2026/11/30 2:05 PM',
     );
-    expect(text(row, st('garbage'), prof({}))).toBe('GARBAGE');
+    expect(text(row, st('garbage'), prof({}))).toBe('garbage');
   });
   it('formats numeric entity states with the number format of the profile', () => {
     const it_ = hass({}, { locale: { language: 'it' } });
@@ -97,7 +102,7 @@ describe('kvRowModel', () => {
     expect(text(row, num('1234.5'), comma)).toBe('1,234.5');
     expect(kvRowModel({ ...row, format: 'raw' }, num('21.5'), NOW, it_)).toMatchObject({
       text: '21.5',
-      humanize: false,
+      kind: 'value',
     });
     expect(text(row, num('not_home'), it_)).toBe('not_home');
     const cls = ent('7', { state_class: 'measurement' }, 'sensor.a');
@@ -135,6 +140,19 @@ describe('kvRowModel', () => {
     );
     expect(text({ entity: 's.a', label: 'L', format: 'ago', attribute: 'x' }, st('1'))).toBeNull();
   });
+  it('keeps an unparseable or absent ago value apart from a parsed one', () => {
+    const row = { entity: 's.a', label: 'L', format: 'ago' as const };
+    expect(kvRowModel(row, st('never'), NOW)).toMatchObject({ text: 'never', ago: null });
+    expect(kvRowModel(row, undefined, NOW)).toMatchObject({
+      text: null,
+      ago: null,
+      status: 'dead',
+    });
+    expect(kvRowModel({ ...row, format: 'date' }, st('bogus'), NOW)).toMatchObject({
+      text: 'bogus',
+      kind: 'date',
+    });
+  });
   it('handles raw, good, missing entity, date and units', () => {
     expect(text({ entity: 's.a', label: 'L', format: 'raw' }, st('not_home'))).toBe('not_home');
     expect(kvRowModel({ entity: 's.a', label: 'L', good: ['on'] }, st('on'), NOW).status).toBe(
@@ -142,7 +160,8 @@ describe('kvRowModel', () => {
     );
     expect(kvRowModel({ entity: 's.a', label: 'L' }, undefined, NOW)).toEqual({
       text: 'unavailable',
-      humanize: true,
+      kind: 'state',
+      ago: null,
       unit: '',
       status: 'dead',
     });
@@ -159,7 +178,7 @@ describe('kvRowModel', () => {
         NOW,
       ).unit,
     ).toBe('');
-    expect(text({ entity: 's.a', label: 'L', format: 'date' }, st('garbage'))).toBe('GARBAGE');
+    expect(text({ entity: 's.a', label: 'L', format: 'date' }, st('garbage'))).toBe('garbage');
     expect(text({ entity: 's.a', label: 'L', format: 'date' }, st('0'))).toMatch(/^0$/);
   });
 });

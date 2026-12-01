@@ -1,6 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
-/** Default clock period: relative times (`5M AGO`) refresh every 30 s. */
+/** Default clock period: relative times (see `ago` in `format.ts`) refresh every 30 s. */
 export const CLOCK_MS = 30_000;
 
 type Listener = () => void;

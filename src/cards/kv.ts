@@ -3,7 +3,8 @@ import { BoberBaseCard } from '../base-card';
 import { CLOCK_MS } from '../clock';
 import { computeLabel, firstEntity, type HaConfigForm, textField } from '../editor';
 import {
-  formatAgo,
+  type Ago,
+  ago,
   formatDateTime,
   formatNumber,
   isNumericEntity,
@@ -54,15 +55,31 @@ export type ConfigKeysComplete<
  */
 export type KvStatus = 'good' | 'bad' | 'dead' | 'normal';
 
+/**
+ * What a row's text is, from its config:
+ * - `state`: a plain state or number (localized when numeric) a set may humanize
+ *   (underscores, casing);
+ * - `value`: a `raw` or `scale`/`decimals` row, to show as it is;
+ * - `ago`: a relative time, in `ago` (see below);
+ * - `date`: a date and time in the user's profile (see `formatDateTime`).
+ */
+export type KvKind = 'state' | 'value' | 'ago' | 'date';
+
 export interface KvRowModel {
-  /** The value to show; `null` when the row's attribute is missing or empty. */
-  text: string | null;
   /**
-   * Whether `text` is a plain state or number a set may humanize (underscores, casing);
-   * `false` for `ago`, `date`, `raw` and `scale`/`decimals` rows.
+   * The value to show, or `null` when it is missing: the row's attribute is missing or
+   * empty, or an `ago` row has no value at all. On an `ago` row it is the raw value, shown
+   * when it does not parse (`ago` is then `null`); on a `date` row the localized date, or
+   * the raw value when it does not parse.
    */
-  humanize: boolean;
-  /** The row's `unit`, else the entity's unit on plain state rows; empty when `text` is null. */
+  text: string | null;
+  kind: KvKind;
+  /** On an `ago` row whose value parses, how long ago it was; else `null`. */
+  ago: Ago | null;
+  /**
+   * The row's `unit`, else the entity's unit on plain state rows; empty when the row's
+   * attribute is missing.
+   */
   unit: string;
   status: KvStatus;
 }
@@ -83,15 +100,25 @@ export function kvRowModel(
   const value = valueText(v);
   // A missing value is matched as `--` against the good/bad lists, as it always has been.
   const raw = missing ? '--' : (value ?? 'unavailable');
+  const kind: KvKind =
+    row.format === 'ago'
+      ? 'ago'
+      : row.format === 'date'
+        ? 'date'
+        : row.scale !== undefined || row.decimals !== undefined || row.format === 'raw'
+          ? 'value'
+          : 'state';
   let text: string | null;
-  let humanize = false;
+  let when: Ago | null = null;
   if (missing) text = null;
-  else if (row.format === 'ago') text = formatAgo(value, now);
-  else if (row.format === 'date') text = formatDateTime(hass, raw);
+  else if (kind === 'ago') {
+    text = value ?? null;
+    when = ago(value, now);
+  } else if (kind === 'date') text = formatDateTime(hass, raw) ?? raw;
   else if (row.scale !== undefined || row.decimals !== undefined) {
     const n = parseFloat(raw);
     text = Number.isNaN(n) ? raw : formatNumber(hass, n * (row.scale ?? 1), row.decimals ?? 0);
-  } else if (row.format !== 'raw') {
+  } else if (kind === 'state') {
     // Only real numbers are localized: a numeric entity's raw state, or a number-typed
     // attribute. Text that merely looks numeric (a year, a port, a version) is left alone,
     // and the value is HA's raw one, so it is never formatted twice.
@@ -103,7 +130,6 @@ export function kvRowModel(
       : typeof v === 'number'
         ? formatNumber(hass, v)
         : localizeNumeric(hass, raw);
-    humanize = true;
   } else text = raw;
   const status: KvStatus = toStateList(row.good).includes(raw)
     ? 'good'
@@ -118,7 +144,7 @@ export function kvRowModel(
       (row.attribute || row.format === 'ago' || row.format === 'date'
         ? ''
         : ((s?.attributes.unit_of_measurement as string | undefined) ?? '')));
-  return { text, humanize, unit, status };
+  return { text, kind, ago: when, unit, status };
 }
 
 /**

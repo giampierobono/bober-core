@@ -118,9 +118,7 @@ export function gaugeFooterModel(
 ): GaugeFooterModel {
   const value = (id: string): string | null => {
     const n = reading(hass, id);
-    if (f.format === 'rate') {
-      return n === null || !Number.isFinite(n) ? null : formatRate(hass, n);
-    }
+    if (f.format === 'rate') return formatRate(hass, n);
     if (f.decimals !== undefined && n !== null) return formatNumber(hass, n, f.decimals);
     const s = hass?.states[id];
     return s ? localizeState(hass, s) : null;

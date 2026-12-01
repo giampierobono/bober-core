@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ago,
   entityPrecision,
-  formatAgo,
-  formatAgoShort,
   formatClock,
   formatDateTime,
   formatDayMonth,
@@ -16,7 +15,6 @@ import {
   isUnavailable,
   joinValueUnit,
   levelClass,
-  levelTag,
   localizeNumeric,
   localizeState,
   numberLocale,
@@ -37,27 +35,32 @@ describe('format helpers', () => {
     expect(joinValueUnit('3.2', 'kW')).toBe('3.2 kW');
     expect(joinValueUnit('5', '')).toBe('5');
   });
-  it('formatAgo', () => {
-    expect(formatAgo('2026-11-29T11:59:40Z', NOW)).toBe('JUST NOW');
-    expect(formatAgo('2026-11-29T11:55:00Z', NOW)).toBe('5M AGO');
-    expect(formatAgo('2026-11-29T09:00:00Z', NOW)).toBe('3H AGO');
-    expect(formatAgo('2026-11-27T12:00:00Z', NOW)).toBe('2D AGO');
-    expect(formatAgo('never', NOW)).toBe('NEVER');
-    expect(formatAgo(null, NOW)).toBe('--');
-    expect(formatAgo(undefined, NOW)).toBe('--');
+  it('ago rounds to minutes, hours or days', () => {
+    expect(ago('2026-11-29T11:59:40Z', NOW)).toEqual({ value: 0, unit: 'm', justNow: true });
+    expect(ago('2026-11-29T11:59:20Z', NOW)).toEqual({ value: 1, unit: 'm', justNow: true });
+    expect(ago('2026-11-29T11:55:00Z', NOW)).toEqual({ value: 5, unit: 'm', justNow: false });
+    expect(ago('2026-11-29T09:00:00Z', NOW)).toEqual({ value: 3, unit: 'h', justNow: false });
+    expect(ago('2026-11-27T12:00:00Z', NOW)).toEqual({ value: 2, unit: 'd', justNow: false });
+    expect(ago('2026-11-29T12:05:00Z', NOW)).toEqual({ value: -5, unit: 'm', justNow: true });
+  });
+  it('ago is null for a missing or unparseable timestamp', () => {
+    expect(ago('never', NOW)).toBeNull();
+    expect(ago('', NOW)).toBeNull();
+    expect(ago(null, NOW)).toBeNull();
+    expect(ago(undefined, NOW)).toBeNull();
   });
   it('formatDateTime accepts epoch seconds, epoch milliseconds and ISO', () => {
     expect(formatDateTime(undefined, '1764417600')).toMatch(/^11\/29\/2025, \d\d?:00 [AP]M$/);
     expect(formatDateTime(undefined, '1764417600000')).toMatch(/^11\/29\/2025, \d\d?:00 [AP]M$/);
     expect(formatDateTime(undefined, '2026-11-29T12:00:00Z')).toMatch(/^11\/29\/2026, /);
-    expect(formatDateTime(undefined, 'bogus')).toBe('BOGUS');
+    expect(formatDateTime(undefined, 'bogus')).toBeNull();
   });
-  it('formatDateTime returns other input upper-cased and unchanged', () => {
-    expect(formatDateTime(undefined, '1700000000.5')).toBe('1700000000.5');
-    expect(formatDateTime(undefined, '0')).toBe('0');
-    expect(formatDateTime(undefined, '12345')).toBe('12345');
-    expect(formatDateTime(undefined, '170000000012')).toBe('170000000012');
-    expect(formatDateTime(undefined, 'a1b')).toBe('A1B');
+  it('formatDateTime returns null for other input', () => {
+    expect(formatDateTime(undefined, '1700000000.5')).toBeNull();
+    expect(formatDateTime(undefined, '0')).toBeNull();
+    expect(formatDateTime(undefined, '12345')).toBeNull();
+    expect(formatDateTime(undefined, '170000000012')).toBeNull();
+    expect(formatDateTime(undefined, 'a1b')).toBeNull();
   });
   it('formatDateTime shows a date-only string as a local date without a time', () => {
     const prof = (locale: Record<string, unknown>) =>
@@ -65,7 +68,7 @@ describe('format helpers', () => {
     expect(formatDateTime(prof({}), '2026-11-30')).toBe('30/11/2026');
     expect(formatDateTime(prof({ language: 'en-US' }), '2026-11-30')).toBe('11/30/2026');
     expect(formatDateTime(prof({ date_format: 'YMD' }), '2026-11-30')).toBe('2026/11/30');
-    expect(formatDateTime(prof({}), '2026-02-31')).toBe('2026-02-31');
+    expect(formatDateTime(prof({}), '2026-02-31')).toBeNull();
   });
   it('formatDateTime handles midnight in every date and time format', () => {
     const at = new Date(2026, 10, 30, 0, 7).toISOString();
@@ -112,13 +115,13 @@ describe('format helpers', () => {
     );
     expect(formatTimestamp(prof({}), am, true)).toBe('30/11/2026 09:05:07');
   });
-  it('formatDayMonth is the day and the short month of the language, upper-case', () => {
+  it('formatDayMonth is the day and the short month of the language, un-cased', () => {
     const lang = (language: string) => hass({}, { locale: { language } });
-    expect(formatDayMonth(lang('it'), new Date(2026, 10, 30))).toBe('30 NOV');
-    expect(formatDayMonth(lang('it'), new Date(2026, 11, 1))).toBe('1 DIC');
-    expect(formatDayMonth(lang('it'), new Date(2026, 0, 5))).toBe('5 GEN');
-    expect(formatDayMonth(lang('en-US'), new Date(2026, 11, 5))).toBe('5 DEC');
-    expect(formatDayMonth(undefined, new Date(2026, 11, 5))).toBe('5 DEC');
+    expect(formatDayMonth(lang('it'), new Date(2026, 10, 30))).toBe('30 nov');
+    expect(formatDayMonth(lang('it'), new Date(2026, 11, 1))).toBe('1 dic');
+    expect(formatDayMonth(lang('it'), new Date(2026, 0, 5))).toBe('5 gen');
+    expect(formatDayMonth(lang('en-US'), new Date(2026, 11, 5))).toBe('5 Dec');
+    expect(formatDayMonth(undefined, new Date(2026, 11, 5))).toBe('5 Dec');
   });
   it('formatDateTime follows the language of the profile', () => {
     const at = new Date(2026, 10, 30, 14, 5).toISOString();
@@ -154,7 +157,6 @@ describe('format helpers', () => {
       new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
         .format(at24)
         .replace(/[\u202f\u00a0]/g, ' ')
-        .toUpperCase()
         .replace(/^/, '30/11/2026 '),
     );
   });
@@ -162,8 +164,8 @@ describe('format helpers', () => {
     expect(
       formatDateTime(hass({}, { locale: { language: 'not a locale!' } }), '2026-11-30T12:00:00Z'),
     ).toMatch(/2026/);
-    expect(formatDateTime(undefined, '')).toBe('');
-    expect(formatDateTime(hass({}, { locale: { language: 'it' } }), 'bogus')).toBe('BOGUS');
+    expect(formatDateTime(undefined, '')).toBeNull();
+    expect(formatDateTime(hass({}, { locale: { language: 'it' } }), 'bogus')).toBeNull();
   });
   it('localizeNumeric formats plain numbers and leaves other text alone', () => {
     const it_ = hass({}, { locale: { language: 'it' } });
@@ -223,18 +225,12 @@ describe('format helpers', () => {
     expect(formatNumber(it_, 12345.6, 1, { grouping: false })).toBe('12345,6');
     expect(formatNumber(it_, 12345.6, 1)).toBe('12.345,6');
   });
-  it('classes and tags', () => {
+  it('classes', () => {
     expect([levelClass('ok'), levelClass('warn'), levelClass('bad'), levelClass('off')]).toEqual([
       'g',
       'a',
       'r',
       'd',
-    ]);
-    expect([levelTag('ok'), levelTag('warn'), levelTag('bad'), levelTag('off')]).toEqual([
-      'OK',
-      'WARN',
-      'FAIL',
-      'N/A',
     ]);
     expect([
       stateClass('on'),
@@ -337,12 +333,12 @@ describe('number formatting', () => {
 describe('panel value formats', () => {
   const en = hass({}, { locale: { language: 'en' } });
   it('formatRate scales bytes per second by 1024', () => {
-    expect(formatRate(en, null)).toBe('--');
+    expect(formatRate(en, null)).toBeNull();
     expect(formatRate(en, 0)).toBe('0 B/s');
     expect(formatRate(en, 1536)).toBe('1.5 KB/s');
     expect(formatRate(en, 1048576)).toBe('1.0 MB/s');
     expect(formatRate(en, 5e12)).toBe('4,656.6 GB/s');
-    expect(formatRate(en, Number.NaN)).toBe('--');
+    expect(formatRate(en, Number.NaN)).toBeNull();
     expect(formatRate(en, 1023.96 * 1024)).toBe('1.0 MB/s');
   });
 
@@ -358,19 +354,19 @@ describe('panel value formats', () => {
   });
 
   it('formatMinutes shows minutes, or H:MM from an hour up', () => {
-    expect(formatMinutes(null)).toBe('--');
+    expect(formatMinutes(null)).toBeNull();
+    expect(formatMinutes(Number.POSITIVE_INFINITY)).toBeNull();
     expect(formatMinutes(45)).toBe('45');
     expect(formatMinutes(125)).toBe('2:05');
     expect(formatMinutes(60)).toBe('1:00');
   });
 
-  it('formatAgoShort uses the lower-case gallery wording', () => {
+  it('ago keeps its thresholds at the unit boundaries', () => {
     const MIN = 60000;
     const at = (ms: number) => new Date(NOW - ms).toISOString();
-    expect(formatAgoShort(at(5 * MIN), NOW)).toBe('5m ago');
-    expect(formatAgoShort(at(120 * MIN), NOW)).toBe('2h ago');
-    expect(formatAgoShort(at(2 * 1440 * MIN), NOW)).toBe('2d ago');
-    expect(formatAgoShort('garbage', NOW)).toBe('no data');
-    expect(formatAgoShort(undefined, NOW)).toBe('no data');
+    expect(ago(at(59 * MIN), NOW)).toMatchObject({ value: 59, unit: 'm' });
+    expect(ago(at(60 * MIN), NOW)).toMatchObject({ value: 1, unit: 'h' });
+    expect(ago(at(1439 * MIN), NOW)).toMatchObject({ value: 24, unit: 'h' });
+    expect(ago(at(1440 * MIN), NOW)).toMatchObject({ value: 1, unit: 'd' });
   });
 });

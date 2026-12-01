@@ -1,14 +1,17 @@
+/**
+ * Shared formatting: localized numbers, dates, times, rates and durations.
+ *
+ * The helpers return un-cased, localized text, and `null` (or a semantic value) where a
+ * value is missing or unparseable. Casing, placeholder glyphs and words such as level
+ * tags or "ago" are the card set's look, so none of them live here.
+ */
 import type { ColorClass, HassEntity, HomeAssistant, Level } from './types';
 
 const LEVEL_CLASS: Record<Level, ColorClass> = { ok: 'g', warn: 'a', bad: 'r', off: 'd' };
-const LEVEL_TAG: Record<Level, string> = { ok: 'OK', warn: 'WARN', bad: 'FAIL', off: 'N/A' };
 
+/** The shared markup class of a level (`g`/`a`/`r`/`d`, see `MARKUP_CLASSES`). */
 export function levelClass(level: Level): ColorClass {
   return LEVEL_CLASS[level];
-}
-
-export function levelTag(level: Level): string {
-  return LEVEL_TAG[level];
 }
 
 export function isUnavailable(state?: string): boolean {
@@ -44,30 +47,37 @@ export function valueText(value: unknown): string | undefined {
   return String(value);
 }
 
-/** Relative time such as `5M AGO`; unparseable input is returned upper-cased. */
-export function formatAgo(t: string | null | undefined, now: number): string {
-  if (t === null || t === undefined) return '--';
+/** Unit of a relative time: minutes, hours or days. */
+export type AgoUnit = 'm' | 'h' | 'd';
+
+/** How long ago a moment was (see {@link ago}). */
+export interface Ago {
+  /**
+   * The elapsed time in `unit`s, rounded: minutes below an hour (`Math.round`, so `0`, or
+   * negative for a moment in the future), hours below a day, else days.
+   */
+  value: number;
+  unit: AgoUnit;
+  /** Less than a minute ago, or in the future: a set may show this as "just now". */
+  justNow: boolean;
+}
+
+/**
+ * How long before `now` (epoch ms) the timestamp `t` was. `null` when `t` is missing or
+ * does not parse as a date; the caller holds `t`, so it can tell the two apart (a missing
+ * `t` is `null`/`undefined`, an unparseable one is a string).
+ */
+export function ago(t: string | null | undefined, now: number): Ago | null {
+  if (t === null || t === undefined) return null;
   const m = (now - Date.parse(t)) / 60000;
-  if (Number.isNaN(m)) return t.toUpperCase();
-  if (m < 1) return 'JUST NOW';
-  if (m < 60) return `${Math.round(m)}M AGO`;
-  if (m < 1440) return `${Math.round(m / 60)}H AGO`;
-  return `${Math.round(m / 1440)}D AGO`;
+  if (Number.isNaN(m)) return null;
+  const justNow = m < 1;
+  if (m < 60) return { value: Math.round(m), unit: 'm', justNow };
+  if (m < 1440) return { value: Math.round(m / 60), unit: 'h', justNow };
+  return { value: Math.round(m / 1440), unit: 'd', justNow };
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
-
-/**
- * Short relative time in the gallery's lower-case wording: `5m ago`, `2h ago`,
- * `2d ago`. A missing or unparseable timestamp is `no data`.
- */
-export function formatAgoShort(t: string | undefined, now: number): string {
-  const m = (now - Date.parse(t ?? '')) / 60000;
-  if (Number.isNaN(m)) return 'no data';
-  if (m < 60) return `${Math.round(m)}m ago`;
-  if (m < 1440) return `${Math.round(m / 60)}h ago`;
-  return `${Math.round(m / 1440)}d ago`;
-}
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -92,6 +102,9 @@ function dateFormatter(
 /** Text where the narrow and no-break spaces newer ICU puts before `PM` become plain spaces. */
 const plainSpaces = (text: string): string => text.replace(/[\u202f\u00a0]/g, ' ');
 
+/** The letter of a date part in a `date_format` order such as `DMY`. */
+const ORDER_LETTER: Partial<Record<string, string>> = { day: 'D', month: 'M', year: 'Y' };
+
 /** The date of `d` in the profile's `date_format`, and whether its month comes first. */
 function profileDate(
   hass: HomeAssistant | undefined,
@@ -111,7 +124,7 @@ function profileDate(
       ? dateFmt
       : parts
           .filter((p) => p.type === 'day' || p.type === 'month' || p.type === 'year')
-          .map((p) => p.type[0].toUpperCase())
+          .map((p) => ORDER_LETTER[p.type])
           .join('');
   const known = order === 'DMY' || order === 'MDY' || order === 'YMD';
   const text = known
@@ -144,14 +157,14 @@ export function formatClock(hass: HomeAssistant | undefined, d: Date, seconds = 
   return plainSpaces(dateFormatter(locale, options(is24 ? '2-digit' : 'numeric')).format(d));
 }
 
-/** Day and short month of `d` in the profile's language, upper-case: `30 NOV`, `1 DIC`. */
+/** Day and short month of `d` in the profile's language, as the locale writes them: `30 nov`, `5 Dec`. */
 export function formatDayMonth(hass: HomeAssistant | undefined, d: Date): string {
   const parts = dateFormatter(hass?.locale?.language || 'en', {
     day: 'numeric',
     month: 'short',
   }).formatToParts(d);
   const part = (type: string): string => parts.find((p) => p.type === type)?.value ?? '';
-  return `${part('day')} ${part('month').replace(/\.$/, '')}`.toUpperCase();
+  return `${part('day')} ${part('month').replace(/\.$/, '')}`;
 }
 
 /**
@@ -162,23 +175,23 @@ export function formatDayMonth(hass: HomeAssistant | undefined, d: Date): string
  */
 export function formatTimestamp(hass: HomeAssistant | undefined, d: Date, seconds = false): string {
   const { text, monthFirst } = profileDate(hass, d);
-  return `${text}${monthFirst ? ', ' : ' '}${formatClock(hass, d, seconds)}`.toUpperCase();
+  return `${text}${monthFirst ? ', ' : ' '}${formatClock(hass, d, seconds)}`;
 }
 
 /**
  * A timestamp in the user's profile (see {@link formatTimestamp}). Accepted input: an
  * ISO date-time, a date-only `YYYY-MM-DD` (a local date, shown without a time), and
- * epoch seconds (10 digits) or milliseconds (13 digits). Anything else is returned
- * upper-cased and unchanged.
+ * epoch seconds (10 digits) or milliseconds (13 digits). Anything else (including an
+ * impossible date such as `2026-02-31`) is `null`, so the caller picks the fallback.
  */
-export function formatDateTime(hass: HomeAssistant | undefined, raw: string): string {
+export function formatDateTime(hass: HomeAssistant | undefined, raw: string): string | null {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
   if (dateOnly) {
     const [y, m, day] = [Number(dateOnly[1]), Number(dateOnly[2]), Number(dateOnly[3])];
     const d = new Date(y, m - 1, day);
     return d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day
-      ? profileDate(hass, d).text.toUpperCase()
-      : raw.toUpperCase();
+      ? profileDate(hass, d).text
+      : null;
   }
   const ms = /^\d{10}$/.test(raw)
     ? Number(raw) * 1000
@@ -188,7 +201,7 @@ export function formatDateTime(hass: HomeAssistant | undefined, raw: string): st
         ? NaN
         : Date.parse(raw);
   const d = new Date(ms);
-  return Number.isNaN(d.getTime()) ? raw.toUpperCase() : formatTimestamp(hass, d);
+  return Number.isNaN(d.getTime()) ? null : formatTimestamp(hass, d);
 }
 
 /** Joins a value and its unit: no space before `%` or `°` units (`42%`, `72°C`), one otherwise (`3.2 kW`). */
@@ -392,11 +405,14 @@ const RATE_UNITS = ['B/s', 'KB/s', 'MB/s', 'GB/s'] as const;
 
 /**
  * A transfer rate in bytes per second, scaled by 1024 up to GB/s: `0 B/s`,
- * `1.5 KB/s`, `1.0 MB/s` (one decimal from KB/s up, in the user's number format). `null` (or a non-finite
- * value) is `--`.
+ * `1.5 KB/s`, `1.0 MB/s` (one decimal from KB/s up, in the user's number format). A `null`
+ * or non-finite value gives `null`.
  */
-export function formatRate(hass: HomeAssistant | undefined, bytesPerSecond: number | null): string {
-  if (bytesPerSecond === null || !Number.isFinite(bytesPerSecond)) return '--';
+export function formatRate(
+  hass: HomeAssistant | undefined,
+  bytesPerSecond: number | null,
+): string | null {
+  if (bytesPerSecond === null || !Number.isFinite(bytesPerSecond)) return null;
   let value = bytesPerSecond;
   let unit = 0;
   // Roll over when the rounded value reaches 1024 (1023.96 KB/s is 1.0 MB/s).
@@ -409,10 +425,10 @@ export function formatRate(hass: HomeAssistant | undefined, bytesPerSecond: numb
 
 /**
  * A duration in minutes, rounded: `45` below an hour, `H:MM` from an hour up
- * (`125` is `2:05`). `null` (or a non-finite value) is `--`.
+ * (`125` is `2:05`). A `null` or non-finite value gives `null`.
  */
-export function formatMinutes(m: number | null): string {
-  if (m === null || !Number.isFinite(m)) return '--';
+export function formatMinutes(m: number | null): string | null {
+  if (m === null || !Number.isFinite(m)) return null;
   const total = Math.round(m);
   if (total < 60) return String(total);
   return `${Math.floor(total / 60)}:${pad(total % 60)}`;
