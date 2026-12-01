@@ -2,10 +2,10 @@ import {
   type CSSResultGroup,
   html,
   LitElement,
+  type PropertyDeclarations,
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
-import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
 import { ActionController, type ActionKind, type ActionsConfig, fireAction } from './actions';
@@ -45,10 +45,25 @@ export abstract class BoberBaseCard<
   /** The core ships no CSS: a card set provides its own styles. */
   static styles: CSSResultGroup = [];
 
-  @property({ attribute: false }) hass?: HomeAssistant;
+  /**
+   * Reactive properties, declared without decorators so that the TS source works
+   * under any consumer tsconfig (`experimentalDecorators` or not,
+   * `useDefineForClassFields` true or false). Lit merges a subclass's own
+   * `static properties` with these.
+   *
+   * The fields below are `declare`d: a class field would shadow Lit's accessor
+   * under define semantics. They start `undefined`; a subclass sets the initial
+   * value of its own reactive properties in its constructor.
+   */
+  static properties: PropertyDeclarations = {
+    hass: { attribute: false },
+    cardConfig: { state: true },
+  };
+
+  declare hass?: HomeAssistant;
 
   /** Unset until `setConfig()`; read it through `config`. */
-  @state() private cardConfig?: C;
+  declare private cardConfig?: C;
 
   /**
    * The config given to `setConfig()`. Lit renders nothing before it is set,
@@ -111,8 +126,9 @@ export abstract class BoberBaseCard<
 
   /**
    * Set by a plain `requestUpdate()` (no property name), e.g. a clock tick or a
-   * template result. Not initialised as a field: Lit calls `requestUpdate()`
-   * from its constructor, before field initialisers run.
+   * template result. Only `declare`d, never a class field: Lit calls
+   * `requestUpdate()` from its constructor, and a field (even one without an
+   * initialiser, under define semantics) would reset it afterwards.
    *
    * `shouldUpdate()` clears it. A plain `requestUpdate()` from a hook that runs
    * after `shouldUpdate()` in the same update (`willUpdate()`, a controller's
@@ -120,7 +136,7 @@ export abstract class BoberBaseCard<
    * leaves the flag set: the next update then renders even when only an
    * unwatched `hass` changed. One extra render, then the flag is clear.
    */
-  private forcedUpdate?: boolean;
+  declare private forcedUpdate?: boolean;
 
   /** A call without a property name forces the next update past `shouldUpdate()`. */
   requestUpdate(...args: Parameters<LitElement['requestUpdate']>): void {

@@ -1,5 +1,4 @@
-import type { PropertyValues } from 'lit';
-import { state } from 'lit/decorators.js';
+import type { PropertyDeclarations, PropertyValues } from 'lit';
 
 import { BoberBaseCard } from '../base-card';
 import { computeLabel, type HaConfigForm, textField } from '../editor';
@@ -147,8 +146,17 @@ export abstract class ClockCardLogic extends BoberBaseCard<BoberClockConfig> {
     template: text(this.maybeConfig?.body),
   }));
 
+  /** Merged by Lit with the base card's reactive properties. */
+  static properties: PropertyDeclarations = { nightHidden: { state: true } };
+
   /** True for {@link NIGHT_HIDE_MS} after a tap on the night overlay. */
-  @state() private nightHidden = false;
+  declare private nightHidden: boolean;
+
+  constructor() {
+    super();
+    // Set here, not as a field initialiser: a field would shadow Lit's accessor.
+    this.nightHidden = false;
+  }
 
   private hideTimer?: ReturnType<typeof setTimeout>;
 

@@ -15,11 +15,12 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "test:define-fields": "vitest run -c vitest.define-fields.config.ts",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "lint:fix": "eslint . --fix && prettier --write .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm test",
+    "check": "npm run lint && npm run typecheck && npm test && npm run test:define-fields",
     "prepare": "node tools/prepare.mjs"
   },
   "peerDependencies": {
