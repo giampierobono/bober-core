@@ -182,15 +182,15 @@ export abstract class VacuumCardLogic extends BoberBaseCard<BoberVacuumConfig> {
     return { type: `custom:${this.cardType}`, entity: entity ?? 'vacuum.example' };
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 4;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const c = this.config;
     return [c.entity, c.battery_entity, c.charging_entity].filter((id): id is string => !!id);
   }

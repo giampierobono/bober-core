@@ -11,7 +11,7 @@ import {
 import { ent, hass, mountCard } from './helpers';
 
 class T extends UplinkCardLogic {
-  static cardType = 'x-uplink';
+  static override cardType = 'x-uplink';
   protected renderBody() {
     return html``;
   }

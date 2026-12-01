@@ -190,20 +190,20 @@ export abstract class DockerTableCardLogic extends BoberBaseCard<BoberDockerTabl
     };
   }
 
-  protected validateConfig(config: Partial<BoberDockerTableConfig>): void {
+  protected override validateConfig(config: Partial<BoberDockerTableConfig>): void {
     if (!config.containers_entity) throw new Error('containers_entity is required');
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const c = this.config;
     return [c.containers_entity, c.stats_entity].filter((id): id is string => !!id);
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 4;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

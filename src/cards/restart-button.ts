@@ -162,24 +162,24 @@ export abstract class RestartButtonCardLogic extends BoberBaseCard<BoberRestartB
     };
   }
 
-  protected validateConfig(config: Partial<BoberRestartButtonConfig>): void {
+  protected override validateConfig(config: Partial<BoberRestartButtonConfig>): void {
     if (!config.containers_entity) throw new Error('containers_entity is required');
     if (!config.stats_entity) throw new Error('stats_entity is required');
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     return [this.config.containers_entity, this.config.stats_entity];
   }
 
-  protected defaultActions(): { hold_action: ActionConfig } {
+  protected override defaultActions(): { hold_action: ActionConfig } {
     return { hold_action: { action: 'more-info', entity: this.config.containers_entity } };
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 1;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 6, rows: 1 };
   }
 

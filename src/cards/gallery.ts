@@ -83,27 +83,27 @@ export abstract class GalleryCardLogic extends BoberBaseCard<BoberGalleryConfig>
   /** Picture URLs that failed to load; their shots have no `src` until the URL changes. */
   private readonly failed = new Set<string>();
 
-  protected validateConfig(config: Partial<BoberGalleryConfig>): void {
+  protected override validateConfig(config: Partial<BoberGalleryConfig>): void {
     if (!Array.isArray(config.images)) throw new Error('images must be a list');
     // An empty YAML list item (`- `) parses as null.
     const images: (GalleryImage | null)[] = config.images;
     if (images.some((i) => !i?.entity)) throw new Error('each image needs an entity');
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     return this.config.images.map((i) => i.entity);
   }
 
   /** The ages of the snapshots need a clock to stay current. */
-  protected tickMs(): number {
+  protected override tickMs(): number {
     return CLOCK_MS;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 1 + Math.ceil(this.config.images.length / 3) * 2;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

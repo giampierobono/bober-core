@@ -14,7 +14,7 @@ import type { HassConnection, HassEntity } from '../src/types';
 import { ent, flush, hass, mountCard } from './helpers';
 
 class T extends HeaderCardLogic {
-  static cardType = 'x-header';
+  static override cardType = 'x-header';
   protected renderBody() {
     return html``;
   }

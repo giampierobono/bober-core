@@ -24,7 +24,7 @@ const NIGHT = 'input_boolean.night';
 const night = (state: string) => hass({ [NIGHT]: ent(state, {}, NIGHT) });
 
 class T extends ClockCardLogic {
-  static cardType = 'fields-clock';
+  static override cardType = 'fields-clock';
   renders = 0;
   protected renderBody(): TemplateResult {
     this.renders++;

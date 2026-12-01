@@ -103,7 +103,7 @@ export abstract class PanelCardLogic extends BoberBaseCard<BoberPanelConfig> {
     ]),
   ) as Record<Field, TemplateController>;
 
-  protected validateConfig(config: Partial<BoberPanelConfig>): void {
+  protected override validateConfig(config: Partial<BoberPanelConfig>): void {
     const name = (this.constructor as typeof PanelCardLogic).cardType;
     if (FIELDS.every((key) => text(config[key]) === '')) {
       throw new Error(`${name}: set at least one of title, source, body`);
@@ -136,11 +136,11 @@ export abstract class PanelCardLogic extends BoberBaseCard<BoberPanelConfig> {
     return this.templates[field].value;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return this.hasBody() ? 3 : 1;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 }

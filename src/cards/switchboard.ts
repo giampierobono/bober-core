@@ -141,7 +141,7 @@ export abstract class SwitchboardCardLogic extends BoberBaseCard<BoberSwitchboar
     };
   }
 
-  protected validateConfig(config: Partial<BoberSwitchboardConfig>): void {
+  protected override validateConfig(config: Partial<BoberSwitchboardConfig>): void {
     if (!Array.isArray(config.rows)) throw new Error('rows must be a list');
     // An empty YAML list item (`- `) parses as null.
     const rows: (SwitchboardRow | null)[] = config.rows;
@@ -153,7 +153,7 @@ export abstract class SwitchboardCardLogic extends BoberBaseCard<BoberSwitchboar
     }
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const ids: string[] = [];
     for (const r of this.config.rows) {
       if (r.entity) ids.push(r.entity);
@@ -165,11 +165,11 @@ export abstract class SwitchboardCardLogic extends BoberBaseCard<BoberSwitchboar
     return ids;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 1 + this.config.rows.length;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

@@ -10,7 +10,7 @@ class PressHost extends LitElement {
   withHold = true;
   disabled = false;
   calls: string[] = [];
-  render() {
+  override render() {
     return html`<button
       id="b"
       ?disabled=${this.disabled}
@@ -33,7 +33,7 @@ class CardHost extends LitElement {
     getTarget: () => this.shadowRoot?.querySelector<HTMLElement>('#card') ?? null,
     onAction: (a) => fireAction(this, this.config, a),
   });
-  render() {
+  override render() {
     return html`<div id="card">
       <button id="inner" ${press({ tap: () => this.taps++ })}>+</button>
     </div>`;
@@ -44,7 +44,7 @@ customElements.define('bober-press-card-host', CardHost);
 /** A `press` on a plain <div> (a row or thumbnail), which is not focusable by itself. */
 class DivHost extends LitElement {
   calls: string[] = [];
-  render() {
+  override render() {
     return html`<div id="d" class="row" ${press({ tap: () => this.calls.push('tap') })}>ROW</div>`;
   }
 }

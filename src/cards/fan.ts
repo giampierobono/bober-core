@@ -129,17 +129,17 @@ export abstract class FanCardLogic extends BoberBaseCard<BoberFanConfig> {
     return { type: `custom:${this.cardType}`, entity: entity ?? 'fan.example' };
   }
 
-  protected validateConfig(config: Partial<BoberFanConfig>): void {
+  protected override validateConfig(config: Partial<BoberFanConfig>): void {
     if (config.presets != null && !Array.isArray(config.presets)) {
       throw new Error('presets must be a list');
     }
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 3;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

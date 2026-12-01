@@ -7,7 +7,7 @@ import type { HassEntity } from '../src/types';
 import { collectActions, ent, hass, mountCard } from './helpers';
 
 class T extends KvCardLogic {
-  static cardType = 'x-kv';
+  static override cardType = 'x-kv';
   protected renderBody() {
     return html``;
   }

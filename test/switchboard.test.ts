@@ -10,7 +10,7 @@ import {
 import { collectActions, ent, hass, mountCard } from './helpers';
 
 class T extends SwitchboardCardLogic {
-  static cardType = 'x-switchboard';
+  static override cardType = 'x-switchboard';
   protected renderBody() {
     return html``;
   }

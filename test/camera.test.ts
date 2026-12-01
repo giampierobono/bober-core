@@ -7,7 +7,7 @@ import { ent, hass, mountCard, root } from './helpers';
 
 /** Places the stream card like a card set does, and exposes the protected hooks. */
 class T extends CameraCardLogic {
-  static cardType = 'x-camera';
+  static override cardType = 'x-camera';
   protected renderBody() {
     return html`<div class="cam">${this.inner ?? html`<div class="placeholder"></div>`}</div>`;
   }
@@ -25,8 +25,8 @@ customElements.define('x-camera', T);
 
 /** With a card-mod style for the inner card. */
 class TMod extends T {
-  static cardType = 'x-camera-mod';
-  protected innerCardMod() {
+  static override cardType = 'x-camera-mod';
+  protected override innerCardMod() {
     return 'ha-card { color: inherit; }';
   }
 }

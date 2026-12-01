@@ -11,7 +11,7 @@ import type { HassConnection, HomeAssistant } from '../src/types';
 import { ent, hass, mountCard } from './helpers';
 
 class T extends ClockCardLogic {
-  static cardType = 'x-clock';
+  static override cardType = 'x-clock';
   protected renderBody() {
     return html``;
   }

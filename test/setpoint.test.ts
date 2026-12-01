@@ -11,7 +11,7 @@ import type { HassEntity } from '../src/types';
 import { collectActions, ent, hass, mountCard } from './helpers';
 
 class T extends SetpointCardLogic {
-  static cardType = 'x-setpoint';
+  static override cardType = 'x-setpoint';
   protected renderBody() {
     return html``;
   }

@@ -171,7 +171,7 @@ export abstract class EventLogCardLogic extends BoberBaseCard<BoberEventLogConfi
     };
   }
 
-  protected validateConfig(config: Partial<BoberEventLogConfig>): void {
+  protected override validateConfig(config: Partial<BoberEventLogConfig>): void {
     if (!config.entity) throw new Error('entity is required');
     if (
       config.quiet != null &&
@@ -182,15 +182,15 @@ export abstract class EventLogCardLogic extends BoberBaseCard<BoberEventLogConfi
   }
 
   /** The age of the newest event needs a clock to stay current. */
-  protected tickMs(): number | null {
+  protected override tickMs(): number | null {
     return 60_000;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 4;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

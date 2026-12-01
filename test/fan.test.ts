@@ -5,7 +5,7 @@ import { FanCardLogic, fanModel, speedPercent } from '../src/cards/fan';
 import { ent, hass, mountCard } from './helpers';
 
 class T extends FanCardLogic {
-  static cardType = 'x-fan';
+  static override cardType = 'x-fan';
   protected renderBody() {
     return html``;
   }

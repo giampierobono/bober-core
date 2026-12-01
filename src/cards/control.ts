@@ -91,15 +91,15 @@ export abstract class ControlCardLogic extends BoberBaseCard<BoberControlConfig>
     return { type: `custom:${this.cardType}`, entity: entity ?? 'light.example' };
   }
 
-  protected validateConfig(config: Partial<BoberControlConfig>): void {
+  protected override validateConfig(config: Partial<BoberControlConfig>): void {
     if (!config.entity) throw new Error('entity is required');
   }
 
-  protected defaultActions(): { tap_action: ActionConfig; hold_action: ActionConfig } {
+  protected override defaultActions(): { tap_action: ActionConfig; hold_action: ActionConfig } {
     return { tap_action: { action: 'toggle' }, hold_action: { action: 'more-info' } };
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 6, rows: 1 };
   }
 

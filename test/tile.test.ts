@@ -6,7 +6,7 @@ import type { HassConnection } from '../src/types';
 import { ent, flush, hass, mountCard } from './helpers';
 
 class T extends TileCardLogic {
-  static cardType = 'x-tile';
+  static override cardType = 'x-tile';
   protected renderBody() {
     return html``;
   }

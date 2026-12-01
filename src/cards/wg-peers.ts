@@ -161,15 +161,15 @@ export abstract class WgPeersCardLogic extends BoberBaseCard<BoberWgPeersConfig>
     };
   }
 
-  protected validateConfig(config: Partial<BoberWgPeersConfig>): void {
+  protected override validateConfig(config: Partial<BoberWgPeersConfig>): void {
     if (!config.entity) throw new Error('entity is required');
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 3;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

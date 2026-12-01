@@ -5,7 +5,7 @@ import { ControlCardLogic, controlModel } from '../src/cards/control';
 import { collectActions, ent, hass, mountCard, pointer } from './helpers';
 
 class T extends ControlCardLogic {
-  static cardType = 'x-control';
+  static override cardType = 'x-control';
   protected renderBody() {
     return html``;
   }

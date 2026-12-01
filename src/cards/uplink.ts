@@ -166,13 +166,13 @@ export abstract class UplinkCardLogic extends BoberBaseCard<BoberUplinkConfig> {
     };
   }
 
-  protected validateConfig(config: Partial<BoberUplinkConfig>): void {
+  protected override validateConfig(config: Partial<BoberUplinkConfig>): void {
     if (config.routes != null && !Array.isArray(config.routes)) {
       throw new Error('routes must be a list');
     }
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const ids: (string | undefined)[] = [];
     for (const r of list(this.config.routes)) {
       if (!r) continue;
@@ -184,11 +184,11 @@ export abstract class UplinkCardLogic extends BoberBaseCard<BoberUplinkConfig> {
     return ids.filter((id): id is string => !!id);
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 3;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

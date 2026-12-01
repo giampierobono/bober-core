@@ -51,10 +51,12 @@ export class ClockController implements ReactiveController {
   private period: number | null = null;
   private unsubscribe: (() => void) | null = null;
 
-  constructor(
-    private readonly host: ReactiveControllerHost,
-    private readonly getPeriod: () => number | null,
-  ) {
+  private readonly host: ReactiveControllerHost;
+  private readonly getPeriod: () => number | null;
+
+  constructor(host: ReactiveControllerHost, getPeriod: () => number | null) {
+    this.host = host;
+    this.getPeriod = getPeriod;
     host.addController(this);
   }
 

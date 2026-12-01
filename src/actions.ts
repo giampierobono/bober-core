@@ -86,7 +86,11 @@ export class PressTracker {
   private startY = 0;
   private captured: number | null = null;
 
-  constructor(private readonly options: PressTrackerOptions) {}
+  private readonly options: PressTrackerOptions;
+
+  constructor(options: PressTrackerOptions) {
+    this.options = options;
+  }
 
   /** The element currently listened to. */
   get element(): HTMLElement | null {

@@ -13,7 +13,7 @@ import type { HomeAssistant } from '../src/types';
 import { collectActions, ent, hass, mountCard } from './helpers';
 
 class T extends GaugesCardLogic {
-  static cardType = 'x-gauges';
+  static override cardType = 'x-gauges';
   protected renderBody() {
     return html``;
   }

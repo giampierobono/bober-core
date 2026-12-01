@@ -173,7 +173,7 @@ export abstract class KvCardLogic extends BoberBaseCard<BoberKvConfig> {
     };
   }
 
-  protected validateConfig(config: Partial<BoberKvConfig>): void {
+  protected override validateConfig(config: Partial<BoberKvConfig>): void {
     if (!Array.isArray(config.rows)) throw new Error('rows must be a list');
     // An empty YAML list item (`- `) parses as null.
     const rows: (KvRow | null)[] = config.rows;
@@ -182,20 +182,20 @@ export abstract class KvCardLogic extends BoberBaseCard<BoberKvConfig> {
     }
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     return this.config.rows.map((r) => r.entity);
   }
 
   /** Relative times (`format: ago`) need a clock to stay current. */
-  protected tickMs(): number | null {
+  protected override tickMs(): number | null {
     return this.config.rows.some((r) => r.format === 'ago') ? CLOCK_MS : null;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 1 + Math.ceil(this.config.rows.length / 2);
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

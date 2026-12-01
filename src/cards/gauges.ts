@@ -158,7 +158,7 @@ export abstract class GaugesCardLogic extends BoberBaseCard<BoberGaugesConfig> {
     };
   }
 
-  protected validateConfig(config: Partial<BoberGaugesConfig>): void {
+  protected override validateConfig(config: Partial<BoberGaugesConfig>): void {
     if (!Array.isArray(config.items)) throw new Error('items must be a list');
     const items: (GaugeItem | null)[] = config.items;
     if (items.some((i) => !i?.entity)) throw new Error('each item needs an entity');
@@ -167,7 +167,7 @@ export abstract class GaugesCardLogic extends BoberBaseCard<BoberGaugesConfig> {
     }
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const ids = this.config.items.map((i) => i.entity);
     for (const f of list(this.config.footer)) {
       if (!f) continue;
@@ -177,11 +177,11 @@ export abstract class GaugesCardLogic extends BoberBaseCard<BoberGaugesConfig> {
     return ids;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 3;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

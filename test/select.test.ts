@@ -5,7 +5,7 @@ import { SelectCardLogic, selectModel } from '../src/cards/select';
 import { collectActions, ent, hass, mountCard } from './helpers';
 
 class T extends SelectCardLogic {
-  static cardType = 'x-select';
+  static override cardType = 'x-select';
   protected renderBody() {
     return html``;
   }

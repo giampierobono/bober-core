@@ -123,11 +123,11 @@ export abstract class NumberCardLogic extends BoberBaseCard<BoberNumberConfig> {
     return { type: `custom:${this.cardType}`, entity: entity ?? 'number.example' };
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 2;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

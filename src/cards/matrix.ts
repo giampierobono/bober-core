@@ -81,7 +81,7 @@ export abstract class MatrixCardLogic extends BoberBaseCard<BoberMatrixConfig> {
     };
   }
 
-  protected validateConfig(config: Partial<BoberMatrixConfig>): void {
+  protected override validateConfig(config: Partial<BoberMatrixConfig>): void {
     if (!Array.isArray(config.columns)) throw new Error('columns must be a list');
     if (!Array.isArray(config.rows)) throw new Error('rows must be a list');
     const rows: (MatrixRow | null)[] = config.rows;
@@ -90,15 +90,15 @@ export abstract class MatrixCardLogic extends BoberBaseCard<BoberMatrixConfig> {
     }
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     return this.config.rows.flatMap((r) => r.entities.filter((e): e is string => !!e));
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 1 + Math.ceil((this.config.rows.length + 1) / 2);
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

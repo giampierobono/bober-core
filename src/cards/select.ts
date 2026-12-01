@@ -95,17 +95,17 @@ export abstract class SelectCardLogic extends BoberBaseCard<BoberSelectConfig> {
     return { type: `custom:${this.cardType}`, entity: entity ?? 'select.example' };
   }
 
-  protected validateConfig(config: Partial<BoberSelectConfig>): void {
+  protected override validateConfig(config: Partial<BoberSelectConfig>): void {
     if (config.options != null && !Array.isArray(config.options)) {
       throw new Error('options must be a list');
     }
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 2;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

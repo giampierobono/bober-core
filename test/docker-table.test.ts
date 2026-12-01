@@ -10,7 +10,7 @@ import {
 import { ent, hass, mountCard } from './helpers';
 
 class T extends DockerTableCardLogic {
-  static cardType = 'x-docker-table';
+  static override cardType = 'x-docker-table';
   protected renderBody() {
     return html``;
   }

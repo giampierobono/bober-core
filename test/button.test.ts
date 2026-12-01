@@ -5,7 +5,7 @@ import { ButtonCardLogic } from '../src/cards/button';
 import { collectActions, ent, hass, mountCard, pointer } from './helpers';
 
 class T extends ButtonCardLogic {
-  static cardType = 'x-button';
+  static override cardType = 'x-button';
   protected renderBody() {
     return html`<span class="name">${this.config.name}</span>`;
   }

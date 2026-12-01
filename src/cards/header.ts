@@ -207,7 +207,7 @@ export abstract class HeaderCardLogic extends BoberBaseCard<BoberHeaderConfig> {
     template: this.maybeConfig?.meta,
   }));
 
-  protected validateConfig(config: Partial<BoberHeaderConfig>): void {
+  protected override validateConfig(config: Partial<BoberHeaderConfig>): void {
     if (config.checks !== undefined && !Array.isArray(config.checks)) {
       throw new Error('checks must be a list');
     }
@@ -216,7 +216,7 @@ export abstract class HeaderCardLogic extends BoberBaseCard<BoberHeaderConfig> {
     }
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const c = this.config;
     const ids = [c.entity, c.health_entity, c.problems_entity, c.uptime_entity];
     for (const check of items(c.checks)) ids.push(check?.entity);
@@ -225,15 +225,15 @@ export abstract class HeaderCardLogic extends BoberBaseCard<BoberHeaderConfig> {
   }
 
   /** The timestamp shows seconds. */
-  protected tickMs(): number {
+  protected override tickMs(): number {
     return 1000;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 3;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 'full', rows: 'auto' };
   }
 

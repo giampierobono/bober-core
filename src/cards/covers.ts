@@ -100,13 +100,13 @@ export abstract class CoversCardLogic extends BoberBaseCard<BoberCoversConfig> {
     return { type: `custom:${this.cardType}`, rows: [{ label: 'COVER', entity }] };
   }
 
-  protected validateConfig(config: Partial<BoberCoversConfig>): void {
+  protected override validateConfig(config: Partial<BoberCoversConfig>): void {
     if (!Array.isArray(config.rows)) throw new Error('rows must be a list');
     const rows: (CoverRow | null)[] = config.rows;
     if (rows.some((r) => !r?.entity)) throw new Error('each row needs an entity');
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const ids: string[] = [];
     for (const r of this.config.rows) {
       ids.push(r.entity);
@@ -116,11 +116,11 @@ export abstract class CoversCardLogic extends BoberBaseCard<BoberCoversConfig> {
     return ids;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 1 + this.config.rows.length * 2;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

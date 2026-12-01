@@ -190,18 +190,18 @@ export abstract class TileCardLogic extends BoberBaseCard<BoberTileConfig> {
     return c;
   }
 
-  protected validateConfig(config: Partial<BoberTileConfig>): void {
+  protected override validateConfig(config: Partial<BoberTileConfig>): void {
     const level: unknown = config.level;
     if (level !== undefined && !isTemplate(level) && !LEVELS.includes(level as Level)) {
       throw new Error(`level must be one of ${LEVELS.join(', ')} (got ${JSON.stringify(level)})`);
     }
   }
 
-  protected defaultActions(): { tap_action: ActionConfig } {
+  protected override defaultActions(): { tap_action: ActionConfig } {
     return { tap_action: { action: 'more-info' } };
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 6, rows: 2 };
   }
 

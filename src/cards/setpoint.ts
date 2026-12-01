@@ -227,16 +227,16 @@ export abstract class SetpointCardLogic extends BoberBaseCard<BoberSetpointConfi
     };
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const c = this.config;
     return [c.entity, c.target_entity].filter((id): id is string => !!id);
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 3;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

@@ -14,13 +14,13 @@ interface TestConfig {
 }
 
 class TestCard extends BoberBaseCard<TestConfig> {
-  protected validateConfig(config: Partial<TestConfig>): void {
+  protected override validateConfig(config: Partial<TestConfig>): void {
     if (config.entity === 'bad') throw new Error('bad entity');
   }
-  protected defaultActions(): { tap_action?: ActionConfig; hold_action?: ActionConfig } {
+  protected override defaultActions(): { tap_action?: ActionConfig; hold_action?: ActionConfig } {
     return { tap_action: { action: 'more-info' }, hold_action: { action: 'toggle' } };
   }
-  protected cardClass(): string {
+  protected override cardClass(): string {
     return 'test';
   }
   renderBody(): TemplateResult {
@@ -31,7 +31,7 @@ class TestCard extends BoberBaseCard<TestConfig> {
 customElements.define('bober-base-test-card', TestCard);
 
 class NoFillCard extends BoberBaseCard<TestConfig> {
-  protected fillsCell(): boolean {
+  protected override fillsCell(): boolean {
     return false;
   }
   renderBody(): TemplateResult {

@@ -70,11 +70,11 @@ export abstract class ActionCardLogic extends BoberBaseCard<BoberActionConfig> {
       : { ...base, tap_action: { action: 'none' } };
   }
 
-  protected validateConfig(config: Partial<BoberActionConfig>): void {
+  protected override validateConfig(config: Partial<BoberActionConfig>): void {
     if (!config.tap_action) throw new Error('tap_action is required');
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 6, rows: 1 };
   }
 }

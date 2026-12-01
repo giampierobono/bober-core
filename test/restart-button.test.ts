@@ -5,7 +5,7 @@ import { containerModel, RestartButtonCardLogic } from '../src/cards/restart-but
 import { collectActions, ent, haCard, hass, mountCard, pointer } from './helpers';
 
 class T extends RestartButtonCardLogic {
-  static cardType = 'x-restart-button';
+  static override cardType = 'x-restart-button';
   protected renderBody() {
     return html``;
   }

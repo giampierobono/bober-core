@@ -5,7 +5,7 @@ import { ActionCardLogic } from '../src/cards/action';
 import { ent, hass, mountCard } from './helpers';
 
 class T extends ActionCardLogic {
-  static cardType = 'x-action';
+  static override cardType = 'x-action';
   protected renderBody() {
     return html``;
   }

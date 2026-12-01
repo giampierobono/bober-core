@@ -155,7 +155,7 @@ export abstract class CountdownCardLogic extends BoberBaseCard<BoberCountdownCon
     };
   }
 
-  protected validateConfig(config: Partial<BoberCountdownConfig>): void {
+  protected override validateConfig(config: Partial<BoberCountdownConfig>): void {
     if (config.rows != null && !Array.isArray(config.rows)) throw new Error('rows must be a list');
     if (config.idle != null && !Array.isArray(config.idle)) throw new Error('idle must be a list');
     // An empty YAML list item (`- `) parses as null.
@@ -163,7 +163,7 @@ export abstract class CountdownCardLogic extends BoberBaseCard<BoberCountdownCon
     if (rows.some((r) => !r?.entity)) throw new Error('each row needs an entity');
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const c = this.config;
     return [
       c.remaining_entity,
@@ -173,11 +173,11 @@ export abstract class CountdownCardLogic extends BoberBaseCard<BoberCountdownCon
     ].filter((id): id is string => !!id);
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 3;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 

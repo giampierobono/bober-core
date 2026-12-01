@@ -5,7 +5,7 @@ import { GalleryCardLogic, type GalleryImage, galleryShotModel } from '../src/ca
 import { ent, hass, mountCard } from './helpers';
 
 class T extends GalleryCardLogic {
-  static cardType = 'x-gallery';
+  static override cardType = 'x-gallery';
   protected renderBody() {
     return html``;
   }

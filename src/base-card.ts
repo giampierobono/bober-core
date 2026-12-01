@@ -43,7 +43,7 @@ export abstract class BoberBaseCard<
   C extends { type: string; entity?: string; fill?: boolean },
 > extends LitElement {
   /** The core ships no CSS: a card set provides its own styles. */
-  static styles: CSSResultGroup = [];
+  static override styles: CSSResultGroup = [];
 
   /**
    * Reactive properties, declared without decorators so that the TS source works
@@ -55,7 +55,7 @@ export abstract class BoberBaseCard<
    * under define semantics. They start `undefined`; a subclass sets the initial
    * value of its own reactive properties in its constructor.
    */
-  static properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = {
     hass: { attribute: false },
     cardConfig: { state: true },
   };
@@ -139,7 +139,7 @@ export abstract class BoberBaseCard<
   declare private forcedUpdate?: boolean;
 
   /** A call without a property name forces the next update past `shouldUpdate()`. */
-  requestUpdate(...args: Parameters<LitElement['requestUpdate']>): void {
+  override requestUpdate(...args: Parameters<LitElement['requestUpdate']>): void {
     if (args[0] === undefined) this.forcedUpdate = true;
     super.requestUpdate(...args);
   }
@@ -149,7 +149,7 @@ export abstract class BoberBaseCard<
    * `requestUpdate()` (a clock tick, a template result, ...) always renders,
    * even when it is batched with an unrelated `hass` update.
    */
-  protected shouldUpdate(changed: PropertyValues<this>): boolean {
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
     const forced = this.forcedUpdate === true;
     this.forcedUpdate = false;
     if (!this.cardConfig) return false;
@@ -176,7 +176,7 @@ export abstract class BoberBaseCard<
     return true;
   }
 
-  protected willUpdate(changed: PropertyValues<this>): void {
+  protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
     const fill = this.cardConfig?.fill;
     this.toggleAttribute('data-bober-fill', fill ?? this.fillsCell());
@@ -204,7 +204,7 @@ export abstract class BoberBaseCard<
     return {};
   }
 
-  protected render(): TemplateResult {
+  protected override render(): TemplateResult {
     const hold = this.hasActions() ? 'hold' : '';
     const cls = `bober-card ${hold} ${this.cardClass()}`;
     const style = this.cardStyle();

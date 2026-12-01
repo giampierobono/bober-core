@@ -5,7 +5,7 @@ import { eventLineModels, EventLogCardLogic, lastEventMinutes } from '../src/car
 import { ent, hass, mountCard } from './helpers';
 
 class T extends EventLogCardLogic {
-  static cardType = 'x-event-log';
+  static override cardType = 'x-event-log';
   protected renderBody() {
     return html``;
   }

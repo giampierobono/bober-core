@@ -6,7 +6,7 @@ import type { HassEntity } from '../src/types';
 import { ent, hass, mountCard } from './helpers';
 
 class T extends VacuumCardLogic {
-  static cardType = 'x-vacuum';
+  static override cardType = 'x-vacuum';
   protected renderBody() {
     return html``;
   }

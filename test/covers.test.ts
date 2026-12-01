@@ -5,7 +5,7 @@ import { coverModel, CoversCardLogic } from '../src/cards/covers';
 import { ent, hass, mountCard } from './helpers';
 
 class T extends CoversCardLogic {
-  static cardType = 'x-covers';
+  static override cardType = 'x-covers';
   protected renderBody() {
     return html``;
   }

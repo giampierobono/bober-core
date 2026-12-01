@@ -12,7 +12,7 @@ interface TickConfig {
 
 class TickCard extends BoberBaseCard<TickConfig> {
   renders = 0;
-  protected tickMs(): number | null {
+  protected override tickMs(): number | null {
     return this.config.tick ? CLOCK_MS : null;
   }
   renderBody(): TemplateResult {

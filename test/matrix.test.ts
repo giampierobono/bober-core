@@ -5,7 +5,7 @@ import { MatrixCardLogic, matrixCell } from '../src/cards/matrix';
 import { ent, hass, mountCard } from './helpers';
 
 class T extends MatrixCardLogic {
-  static cardType = 'x-matrix';
+  static override cardType = 'x-matrix';
   protected renderBody() {
     return html``;
   }

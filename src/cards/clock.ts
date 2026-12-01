@@ -147,7 +147,7 @@ export abstract class ClockCardLogic extends BoberBaseCard<BoberClockConfig> {
   }));
 
   /** Merged by Lit with the base card's reactive properties. */
-  static properties: PropertyDeclarations = { nightHidden: { state: true } };
+  static override properties: PropertyDeclarations = { nightHidden: { state: true } };
 
   /** True for {@link NIGHT_HIDE_MS} after a tap on the night overlay. */
   declare private nightHidden: boolean;
@@ -160,7 +160,7 @@ export abstract class ClockCardLogic extends BoberBaseCard<BoberClockConfig> {
 
   private hideTimer?: ReturnType<typeof setTimeout>;
 
-  protected validateConfig(config: Partial<BoberClockConfig>): void {
+  protected override validateConfig(config: Partial<BoberClockConfig>): void {
     const name = (this.constructor as typeof ClockCardLogic).cardType;
     for (const key of ['time_format', 'date_format'] as const) {
       const v: unknown = config[key];
@@ -168,30 +168,30 @@ export abstract class ClockCardLogic extends BoberBaseCard<BoberClockConfig> {
     }
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const c = this.config;
     return [c.entity, c.night_entity].filter((id): id is string => !!id);
   }
 
   /** The time shows minutes, so a 10 s tick is enough. */
-  protected tickMs(): number {
+  protected override tickMs(): number {
     return 10_000;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return 5;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 6, rows: 'auto' };
   }
 
-  disconnectedCallback(): void {
+  override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.resetNight();
   }
 
-  protected willUpdate(changed: PropertyValues<this>): void {
+  protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
     // The entity turned off (or went away): drop a pending hide, so the next
     // `on` shows the overlay at once.

@@ -62,10 +62,12 @@ export class TemplateController implements ReactiveController {
   private active: { template: string; connection: HassConnection } | null = null;
   private stop: (() => void) | null = null;
 
-  constructor(
-    private readonly host: ReactiveControllerHost,
-    private readonly getSource: () => TemplateSource,
-  ) {
+  private readonly host: ReactiveControllerHost;
+  private readonly getSource: () => TemplateSource;
+
+  constructor(host: ReactiveControllerHost, getSource: () => TemplateSource) {
+    this.host = host;
+    this.getSource = getSource;
     host.addController(this);
   }
 

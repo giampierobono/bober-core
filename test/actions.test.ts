@@ -52,7 +52,7 @@ class Host extends LitElement {
     isInteractive: () => this.interactive,
     hasHold: () => this.holdable,
   });
-  render() {
+  override render() {
     return this.alt
       ? html`<div id="b"></div>`
       : html`<div id="a">

@@ -127,7 +127,7 @@ export abstract class CameraCardLogic extends BoberBaseCard<BoberCameraConfig> {
   /** Key whose loader rejected; not retried (nor warned again) until the key changes. */
   private failedKey?: string;
 
-  protected validateConfig(config: Partial<BoberCameraConfig>): void {
+  protected override validateConfig(config: Partial<BoberCameraConfig>): void {
     if (!config.entity || typeof config.entity !== 'string') {
       throw new Error('entity is required (a camera entity)');
     }
@@ -141,7 +141,7 @@ export abstract class CameraCardLogic extends BoberBaseCard<BoberCameraConfig> {
     return this.config.ptz ?? {};
   }
 
-  protected watchedEntities(): string[] {
+  protected override watchedEntities(): string[] {
     const z = this.ptz();
     return [this.config.entity, z.left, z.right, z.up, z.down].filter(
       (id): id is string => typeof id === 'string' && id !== '',
@@ -149,15 +149,15 @@ export abstract class CameraCardLogic extends BoberBaseCard<BoberCameraConfig> {
   }
 
   /** The overlay clock shows seconds. */
-  protected tickMs(): number | null {
+  protected override tickMs(): number | null {
     return 1000;
   }
 
-  getCardSize(): number {
+  override getCardSize(): number {
     return this.config.ptz ? 6 : 5;
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return { columns: 12, rows: 'auto' };
   }
 
@@ -192,12 +192,12 @@ export abstract class CameraCardLogic extends BoberBaseCard<BoberCameraConfig> {
    * The stream needs every `hass`, also those that skip the render (no watched entity
    * changed), so it is forwarded before the base class decides.
    */
-  protected shouldUpdate(changed: PropertyValues<this>): boolean {
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
     if (changed.has('hass') && this.inner) this.inner.hass = this.hass;
     return super.shouldUpdate(changed);
   }
 
-  protected willUpdate(changed: PropertyValues<this>): void {
+  protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
     this.ensureInner();
   }

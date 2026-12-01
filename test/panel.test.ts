@@ -6,7 +6,7 @@ import type { HassConnection, HomeAssistant } from '../src/types';
 import { ent, flush, hass, mountCard } from './helpers';
 
 class T extends PanelCardLogic {
-  static cardType = 'x-panel';
+  static override cardType = 'x-panel';
   protected renderBody() {
     return html``;
   }

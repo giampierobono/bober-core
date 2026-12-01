@@ -12,7 +12,7 @@ import {
 import { ent, hass, mountCard } from './helpers';
 
 class T extends WgPeersCardLogic {
-  static cardType = 'x-wg-peers';
+  static override cardType = 'x-wg-peers';
   protected renderBody() {
     return html``;
   }

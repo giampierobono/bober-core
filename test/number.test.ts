@@ -5,7 +5,7 @@ import { nextValue, NumberCardLogic, numberModel } from '../src/cards/number';
 import { collectActions, ent, hass, mountCard } from './helpers';
 
 class T extends NumberCardLogic {
-  static cardType = 'x-number';
+  static override cardType = 'x-number';
   protected renderBody() {
     return html``;
   }

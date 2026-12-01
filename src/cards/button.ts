@@ -79,11 +79,11 @@ export abstract class ButtonCardLogic extends BoberBaseCard<BoberButtonConfig> {
     return this.stateObj()?.state === 'on';
   }
 
-  protected defaultActions(): { tap_action?: ActionConfig } {
+  protected override defaultActions(): { tap_action?: ActionConfig } {
     return this.config.entity ? { tap_action: { action: 'toggle' } } : {};
   }
 
-  getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
+  override getGridOptions(): { columns: number | 'full'; rows: number | 'auto' } {
     return this.small ? { columns: 3, rows: 2 } : { columns: 6, rows: 1 };
   }
 }

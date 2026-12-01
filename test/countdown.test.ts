@@ -11,7 +11,7 @@ import type { HomeAssistant } from '../src/types';
 import { ent, hass, mountCard } from './helpers';
 
 class T extends CountdownCardLogic {
-  static cardType = 'x-countdown';
+  static override cardType = 'x-countdown';
   protected renderBody() {
     return html``;
   }
