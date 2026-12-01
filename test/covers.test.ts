@@ -132,6 +132,60 @@ describe('CoversCardLogic', () => {
     expect(watched).toEqual([COV2]);
   });
 
+  it('rowModel: the cover model plus locked and autoOn', async () => {
+    interface Rows {
+      rowModel(r: (typeof rows)[number]): Record<string, unknown>;
+    }
+    const c = await mount();
+    const rm = (r: (typeof rows)[number]) => (c as unknown as Rows).rowModel(r);
+    expect(rm(rows[0])).toEqual({
+      ...coverModel(c.hass!.states[COV], false, c.hass),
+      locked: false,
+      autoOn: true,
+    });
+    expect(rm(rows[1])).toEqual({
+      ...coverModel(c.hass!.states[COV2], false, c.hass),
+      locked: false,
+      autoOn: false,
+    });
+    c.hass = states({ [LOCK]: ent('on', {}, LOCK), [AUTO]: ent('off', {}, AUTO) });
+    const locked = rm(rows[0]);
+    expect(locked).toMatchObject({ locked: true, autoOn: false });
+    expect(locked.disabled).toEqual({ open: true, stop: true, close: true });
+    c.hass = hass({});
+    expect(rm(rows[0])).toMatchObject({ status: 'offline', locked: false, autoOn: false });
+  });
+
+  it('coverCommand calls the cover service on the given entity', async () => {
+    const h = states();
+    const spy = vi.spyOn(h, 'callService');
+    const c = await mount({}, h);
+    interface Cmd {
+      coverCommand(e: string, cmd: 'open' | 'stop' | 'close'): void;
+    }
+    for (const cmd of ['open', 'stop', 'close'] as const) {
+      (c as unknown as Cmd).coverCommand(COV2, cmd);
+    }
+    expect(spy.mock.calls).toEqual([
+      ['cover', 'open_cover', { entity_id: COV2 }],
+      ['cover', 'stop_cover', { entity_id: COV2 }],
+      ['cover', 'close_cover', { entity_id: COV2 }],
+    ]);
+  });
+
+  it('toggle: switch.toggle for switches, else homeassistant.toggle', async () => {
+    const h = states();
+    const spy = vi.spyOn(h, 'callService');
+    const c = await mount({}, h);
+    const t = c as unknown as { toggle(id: string): void };
+    t.toggle(LOCK);
+    t.toggle(AUTO);
+    expect(spy.mock.calls).toEqual([
+      ['switch', 'toggle', { entity_id: LOCK }],
+      ['homeassistant', 'toggle', { entity_id: AUTO }],
+    ]);
+  });
+
   it('the grid options: full width, auto rows, two units per row', async () => {
     const c = await mount();
     expect(c.getGridOptions()).toEqual({ columns: 12, rows: 'auto' });

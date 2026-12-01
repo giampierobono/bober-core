@@ -48,6 +48,17 @@ export interface CoverModel {
   disabled: Record<'open' | 'stop' | 'close', boolean>;
 }
 
+/** A cover command: `open` calls `cover.open_cover`, and so on. */
+export type CoverCommand = 'open' | 'stop' | 'close';
+
+/** A row's cover model with the state of its optional toggles. */
+export interface CoverRowModel extends CoverModel {
+  /** The lock entity is `on` (false without one). The cover buttons are then disabled. */
+  locked: boolean;
+  /** The auto entity is `on` (false without one). */
+  autoOn: boolean;
+}
+
 /** Everything a cover row shows, from the cover entity and whether its lock is on. */
 export function coverModel(
   stateObj: HassEntity | undefined,
@@ -129,6 +140,22 @@ export abstract class CoversCardLogic extends BoberBaseCard<BoberCoversConfig> {
     callService(this.hass, id.split('.')[0] === 'switch' ? 'switch' : 'homeassistant', 'toggle', {
       entity_id: id,
     });
+  }
+
+  /** The row's model: the cover, whether its lock is on and whether its auto toggle is on. */
+  protected rowModel(r: CoverRow): CoverRowModel {
+    const on = (id?: string | null): boolean => this.stateObj(id)?.state === 'on';
+    const locked = on(r.lock_entity);
+    return {
+      ...coverModel(this.stateObj(r.entity), locked, this.hass),
+      locked,
+      autoOn: on(r.auto_entity),
+    };
+  }
+
+  /** Calls `cover.open_cover`, `cover.stop_cover` or `cover.close_cover` on `entity`. */
+  protected coverCommand(entity: string, cmd: CoverCommand): void {
+    callService(this.hass, 'cover', `${cmd}_cover`, { entity_id: entity });
   }
 
   /** The row's label, else the cover's friendly name, else its entity id. */
