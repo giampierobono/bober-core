@@ -26,7 +26,11 @@ afterEach(() => {
 });
 
 const h = hass({
-  'sensor.ip': ent('1.2.3.4', { org: 'Acme', city: 'Rome', zero: 0, flag: false }, 'sensor.ip'),
+  'sensor.ip': ent(
+    '203.0.113.4',
+    { org: 'Acme', city: 'Springfield', zero: 0, flag: false },
+    'sensor.ip',
+  ),
   'sensor.st': ent('connected', {}, 'sensor.st'),
   'binary_sensor.up': ent('on', {}, 'binary_sensor.up'),
   'binary_sensor.down': ent('off', {}, 'binary_sensor.down'),
@@ -36,7 +40,7 @@ describe('nodeValue / nodeSubParts', () => {
   it('text wins over attribute, then the state, else null', () => {
     expect(nodeValue(h, { text: 'T', entity: 'sensor.ip', attribute: 'org' })).toBe('T');
     expect(nodeValue(h, { text: '', entity: 'sensor.ip', attribute: 'org' })).toBe('Acme');
-    expect(nodeValue(h, { entity: 'sensor.ip' })).toBe('1.2.3.4');
+    expect(nodeValue(h, { entity: 'sensor.ip' })).toBe('203.0.113.4');
     expect(nodeValue(h, { entity: 'sensor.ip', attribute: 'missing' })).toBeNull();
     expect(nodeValue(h, { entity: 'sensor.ip', attribute: 'zero' })).toBeNull();
     expect(nodeValue(h, { entity: 'sensor.ip', attribute: 'flag' })).toBeNull();
@@ -52,7 +56,7 @@ describe('nodeValue / nodeSubParts', () => {
         entity: 'sensor.ip',
         sub_attributes: ['org', 'nope', 'city', 'flag', 'zero', null as never],
       }),
-    ).toEqual(['lan', 'connected', 'Acme', 'Rome']);
+    ).toEqual(['lan', 'connected', 'Acme', 'Springfield']);
     expect(nodeSubParts(h, { sub: '', sub_entity: 'sensor.none' })).toEqual([]);
     expect(nodeSubParts(h, null)).toEqual([]);
   });
@@ -98,7 +102,7 @@ describe('nodeValue / nodeSubParts numbers', () => {
   it('leaves addresses and words alone', () => {
     expect(nodeValue(withLocale({}), { entity: 'sensor.none' })).toBeNull();
     expect(nodeValue({ ...h, locale: { language: 'it' } }, { entity: 'sensor.ip' })).toBe(
-      '1.2.3.4',
+      '203.0.113.4',
     );
   });
 });
@@ -120,7 +124,7 @@ describe('uplinkModel', () => {
           route: r,
           up: true,
           from: { title: 'NODE', value: 'me', subParts: ['lan'] },
-          to: { title: '', value: '1.2.3.4', subParts: ['Acme', 'Rome'] },
+          to: { title: '', value: '203.0.113.4', subParts: ['Acme', 'Springfield'] },
         },
       ],
       down: 0,
@@ -162,7 +166,7 @@ describe('UplinkCardLogic', () => {
   it('linkModel reads the configured routes', async () => {
     const c = await mountCard<T>('x-uplink', { routes: [route(), null] }, h);
     expect(c.links().routes).toHaveLength(1);
-    expect(c.links().routes[0].to.value).toBe('1.2.3.4');
+    expect(c.links().routes[0].to.value).toBe('203.0.113.4');
   });
 
   it('watches route and node entities, and re-renders only for them', async () => {
