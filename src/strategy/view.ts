@@ -4,6 +4,11 @@ export interface StrategyOptions {
   prompt: string;
   /** The temperature unit of the instance, passed to climate cards. */
   unit?: string;
+  /**
+   * Extra options of every header card, added after `type`, `prompt` and `command`
+   * (e.g. a view-wide effect of the set's header). They never replace those three keys.
+   */
+  headerExtras?: Readonly<Record<string, unknown>>;
 }
 
 export interface LovelaceSection {
@@ -84,11 +89,12 @@ const title = (text: string, cardPrefix: string): Card => ({
   title: text,
 });
 
-const header = (opts: StrategyOptions, command: string, cardPrefix: string): LovelaceSection => ({
-  type: 'grid',
-  column_span: MAX_COLUMNS,
-  cards: [{ type: `custom:${cardPrefix}-header`, prompt: opts.prompt, command, sweep: true }],
-});
+function header(opts: StrategyOptions, command: string, cardPrefix: string): LovelaceSection {
+  const core = { type: `custom:${cardPrefix}-header`, prompt: opts.prompt, command };
+  // The extras follow the three core keys and never replace them.
+  const card: Card = { ...core, ...opts.headerExtras, ...core };
+  return { type: 'grid', column_span: MAX_COLUMNS, cards: [card] };
+}
 
 const section = (heading: string, cards: Card[], cardPrefix: string): LovelaceSection => ({
   type: 'grid',

@@ -5,7 +5,7 @@ import type { StrategyCopy } from '../src/strategy/view';
 import type { HassEntity, HomeAssistant } from '../src/types';
 import { ent, hass } from './helpers';
 
-const TAG = 'll-strategy-dashboard-bober-terminal';
+const TAG = 'll-strategy-dashboard-x-set';
 
 interface StrategyClass {
   generate(
@@ -18,16 +18,16 @@ interface StrategyClass {
 }
 
 function load(): StrategyClass {
-  defineDashboardStrategy(TERMINAL);
+  defineDashboardStrategy(SET);
   return customElements.get(TAG) as unknown as StrategyClass;
 }
 
 const COPY: StrategyCopy = {
-  prompt: 'bober@home:~$',
+  prompt: 'set>',
   homeTitle: 'Home',
   otherName: 'Other',
-  homeCommand: 'status',
-  groupCommand: (id) => `ls ${id}`,
+  homeCommand: 'home',
+  groupCommand: (id) => `area ${id}`,
   sections: {
     controls: 'CONTROLS',
     climate: 'CLIMATE',
@@ -36,30 +36,30 @@ const COPY: StrategyCopy = {
     sensors: 'SENSORS',
     cameras: 'CAMERAS',
   },
-  climateTitle: (name) => name.toUpperCase(),
+  climateTitle: (name) => `${name} climate`,
   entityCount: (n) => `${n} ${n === 1 ? 'entity' : 'entities'}`,
   areaSummary: (active, count) => `${active} on · ${count}`,
   noDevices: {
-    title: 'NO.DEVICES',
-    body: 'add devices or areas in Home Assistant, then reload this dashboard',
+    title: 'No devices',
+    body: 'Add devices or areas, then reload.',
   },
 };
 
-const TERMINAL = {
-  type: 'bober-terminal',
-  cardPrefix: 'bober-terminal',
-  docsUrl: 'https://github.com/giampierobono/bober-terminal-cards',
-  name: 'Bober Terminal',
-  description: 'Terminal-style dashboard generated from your areas and devices',
+const SET = {
+  type: 'x-set',
+  cardPrefix: 'x-set',
+  docsUrl: 'https://example.invalid/x-set',
+  name: 'X Set',
+  description: 'A dashboard generated from areas and devices',
   copy: COPY,
 };
 
-const CONFIG = { type: 'custom:bober-terminal' };
+const CONFIG = { type: 'custom:x-set' };
 
 const promptOf = (view: { sections: { cards: unknown[] }[] }): unknown =>
   (view.sections[0]?.cards[0] as { prompt?: unknown }).prompt;
 
-describe('bober-terminal dashboard strategy', () => {
+describe('x-set dashboard strategy', () => {
   it('defines the strategy element', () => {
     const cls = load();
     expect(cls).toBeDefined();
@@ -70,15 +70,15 @@ describe('bober-terminal dashboard strategy', () => {
     load();
     vi.resetModules();
     load();
-    defineDashboardStrategy(TERMINAL);
-    const entries = (window.customStrategies ?? []).filter((s) => s.type === 'bober-terminal');
+    defineDashboardStrategy(SET);
+    const entries = (window.customStrategies ?? []).filter((s) => s.type === 'x-set');
     expect(entries).toEqual([
       {
-        type: 'bober-terminal',
+        type: 'x-set',
         strategyType: 'dashboard',
-        name: 'Bober Terminal',
-        description: 'Terminal-style dashboard generated from your areas and devices',
-        documentationURL: 'https://github.com/giampierobono/bober-terminal-cards#strategy',
+        name: 'X Set',
+        description: 'A dashboard generated from areas and devices',
+        documentationURL: 'https://example.invalid/x-set#strategy',
       },
     ]);
   });
@@ -103,9 +103,9 @@ describe('bober-terminal dashboard strategy', () => {
       },
     );
     const out = await cls.generate(CONFIG, h);
-    expect(out.title).toBe('Bober Terminal');
+    expect(out.title).toBe('X Set');
     expect(out.views.map((v) => v.path)).toEqual(['home', 'area-alpha', 'area-zeta', 'other']);
-    expect(promptOf(out.views[0])).toBe('bober@home:~$');
+    expect(promptOf(out.views[0])).toBe('set>');
   });
 
   it('leaves out other when every entity has an area', async () => {
@@ -143,7 +143,7 @@ describe('bober-terminal dashboard strategy', () => {
     expect(promptOf(custom.views[0])).toBe('me@box:~$');
     for (const prompt of [42, null, { a: 1 }, '']) {
       const out = await cls.generate({ ...CONFIG, prompt }, h);
-      expect(promptOf(out.views[0])).toBe('bober@home:~$');
+      expect(promptOf(out.views[0])).toBe('set>');
     }
   });
 
@@ -207,8 +207,36 @@ describe('bober-terminal dashboard strategy', () => {
     const out = await cls.generate({ type: 'custom:x-test' }, hass({ 'light.a': ent('on') }));
     expect(out.title).toBe('X Test');
     expect(JSON.stringify(out.views)).toContain('custom:xt-header');
-    expect(JSON.stringify(out.views)).not.toContain('bober-terminal');
+    expect(JSON.stringify(out.views)).not.toContain('x-set');
     expect(out.views[0]?.title).toBe('Start');
     expect(promptOf(out.views[0])).toBe('x>');
+  });
+
+  it('header cards carry the headerExtras of the set, and nothing more without them', async () => {
+    const headers = (out: Awaited<ReturnType<StrategyClass['generate']>>) =>
+      out.views.map((v) => v.sections[0]?.cards[0]);
+    const h = hass(
+      { 'light.a': ent('on', {}, 'light.a'), 'light.b': ent('on', {}, 'light.b') },
+      {
+        areas: { alpha: { area_id: 'alpha', name: 'Alpha' } },
+        entities: { 'light.a': { entity_id: 'light.a', area_id: 'alpha' } },
+      },
+    );
+    defineDashboardStrategy({ ...SET, type: 'x-extras', headerExtras: { sweep: true } });
+    const withExtras = customElements.get(
+      'll-strategy-dashboard-x-extras',
+    ) as unknown as StrategyClass;
+    const a = headers(await withExtras.generate({ type: 'custom:x-extras' }, h));
+    expect(a.map((c) => JSON.stringify(c))).toEqual([
+      '{"type":"custom:x-set-header","prompt":"set>","command":"home","sweep":true}',
+      '{"type":"custom:x-set-header","prompt":"set>","command":"area alpha","sweep":true}',
+      '{"type":"custom:x-set-header","prompt":"set>","command":"area other","sweep":true}',
+    ]);
+    const b = headers(await load().generate(CONFIG, h));
+    expect(b.map((c) => JSON.stringify(c))).toEqual([
+      '{"type":"custom:x-set-header","prompt":"set>","command":"home"}',
+      '{"type":"custom:x-set-header","prompt":"set>","command":"area alpha"}',
+      '{"type":"custom:x-set-header","prompt":"set>","command":"area other"}',
+    ]);
   });
 });

@@ -20,6 +20,11 @@ export interface DashboardStrategyOptions {
   description: string;
   /** Every word of the generated views, including the default prompt. */
   copy: StrategyCopy;
+  /**
+   * Extra options of every header card the strategy emits, after `type`, `prompt` and
+   * `command`, e.g. `{ sweep: true }`. Omitted: the header cards carry only those three.
+   */
+  headerExtras?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -27,7 +32,7 @@ export interface DashboardStrategyOptions {
  * one view per area (and Other). Calling it again for the same type changes nothing.
  */
 export function defineDashboardStrategy(options: DashboardStrategyOptions): void {
-  const { type, cardPrefix, docsUrl, name, description, copy } = options;
+  const { type, cardPrefix, docsUrl, name, description, copy, headerExtras } = options;
   const tag = `ll-strategy-dashboard-${type}`;
 
   if (!customElements.get(tag)) {
@@ -44,6 +49,7 @@ export function defineDashboardStrategy(options: DashboardStrategyOptions): void
           const opts = {
             prompt,
             ...(typeof unit === 'string' && unit !== '' ? { unit } : {}),
+            ...(headerExtras ? { headerExtras } : {}),
           };
           const { areas, other } = collectGroups(hass, copy.otherName);
           const views = [
