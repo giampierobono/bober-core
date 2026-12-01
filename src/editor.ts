@@ -53,7 +53,8 @@ const LABELS: Record<string, string> = {
 export function computeLabel(s: { name: string }): string {
   if (LABELS[s.name]) return LABELS[s.name];
   const t = s.name.replace(/_/g, ' ');
-  return t.charAt(0).toLocaleUpperCase('en') + t.slice(1);
+  // Editor label text (ruled core), not card look.
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /**
