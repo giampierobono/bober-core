@@ -93,10 +93,13 @@ describe('fanModel', () => {
     expect(model('on', { percentage_step: 100 }).speeds).toBe(false);
   });
 
-  it('speedPercent is the rounded step multiple capped at 100', () => {
-    expect(speedPercent(1, 33.33)).toBe(33);
-    expect(speedPercent(3, 33.33)).toBe(100);
-    expect(speedPercent(4, 25)).toBe(100);
+  it('maps every speed to its Home Assistant percentage even with a rounded step', () => {
+    for (const step of [33.33, 100 / 3]) {
+      expect([1, 2, 3].map((i) => speedPercent(i, step))).toEqual([33, 66, 100]);
+    }
+    expect([1, 2, 3, 4].map((i) => speedPercent(i, 25))).toEqual([25, 50, 75, 100]);
+    expect(speedPercent(3, 16.67)).toBe(50);
+    expect(speedPercent(7, 16.67)).toBe(100);
   });
 });
 
@@ -130,6 +133,11 @@ describe('fan card logic', () => {
     expect(spy).toHaveBeenLastCalledWith('fan', 'set_percentage', {
       entity_id: ID,
       percentage: 33,
+    });
+    c.speed(2);
+    expect(spy).toHaveBeenLastCalledWith('fan', 'set_percentage', {
+      entity_id: ID,
+      percentage: 66,
     });
     c.speed(3);
     expect(spy).toHaveBeenLastCalledWith('fan', 'set_percentage', {

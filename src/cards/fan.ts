@@ -104,7 +104,10 @@ export function fanModel(
 
 /** The percentage the speed button of step `i` (1-based) asks for. */
 export function speedPercent(i: number, step: number): number {
-  return Math.round(Math.min(100, i * step));
+  // HA truncates the upper boundary of each discrete speed (e.g. 2 of 3 is 66%).
+  // Recover the count first because integrations can report a rounded percentage_step.
+  const speedCount = Math.round(100 / step);
+  return Math.min(100, Math.floor((100 * i) / speedCount));
 }
 
 /**
