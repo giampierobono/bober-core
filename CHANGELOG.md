@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Fan speed buttons send the percentage Home Assistant assigns to each discrete speed.
+
 ## 1.1.0
 
 - Covers: `CoversCardLogic` gains `rowModel(r)` (the cover model plus `locked` and `autoOn`) and
