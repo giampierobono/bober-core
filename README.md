@@ -13,7 +13,7 @@ It is not a card set and it is not published to npm.
 
 ```json
 "dependencies": {
-  "bober-core": "git+https://github.com/giampierobono/bober-core.git#v1.1.0",
+  "bober-core": "git+https://github.com/giampierobono/bober-core.git#v1.2.0",
   "lit": "^3.3.3"
 }
 ```
@@ -53,8 +53,8 @@ export default defineConfig({
 
 There is no root entry. Import each module by path:
 
-- `bober-core/<module>`: shared modules such as `base-card`, `actions`, `press`, `format`,
-  `icon`, `markup`, `register`, `services`, `template`, `editor`, `types`.
+- `bober-core/<module>`: shared modules: `base-card`, `actions`, `press`, `format`, `icon`,
+  `markup`, `register`, `services`, `template`, `editor`, `types`, `clock`, `lists`, `globals`.
 - `bober-core/cards/<name>`: one module per card, e.g. `bober-core/cards/covers`. Each exports
   the card's config type, `CONFIG_KEYS`, its model function(s) and an abstract
   `<Name>CardLogic` class.
@@ -104,6 +104,14 @@ registerCard(
   sizes, service calls and controllers. Use the protected model accessors and command methods
   (for example `rowModel(r)` and `coverCommand(entity, 'open')` on covers) rather than
   re-deriving state or calling services in the render.
+
+### The panel's icon
+
+`PanelCardLogic` takes `icon`, `icon_color` and `icon_anim` (`spin`, `float`, `pulse`) like the
+tile does: plain text or a Home Assistant template, rendered live. Its public `iconModel()`
+returns `{ icon, color, anim }` with the templates resolved, or `null` while `icon` is empty or
+still loading; an unknown animation resolves to `''`. The set decides where the icon goes and
+how it looks (`renderIcon()` from `bober-core/icon` draws it).
 
 ### The dashboard strategy
 
