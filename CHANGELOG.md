@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Panel: `icon`, `icon_color` and `icon_anim` (`spin`, `float`, `pulse`), plain text or templates like the tile's. `PanelCardLogic.iconModel()` returns the resolved icon, or `null` when `icon` is empty or still loading; an unknown animation resolves to `''`.
+
 ## 1.1.1
 
 - Fan speed buttons send the percentage Home Assistant assigns to each discrete speed.
