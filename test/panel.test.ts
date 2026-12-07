@@ -1,7 +1,12 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { type BoberPanelConfig, PanelCardLogic } from '../src/cards/panel';
+import {
+  type BoberPanelConfig,
+  CONFIG_KEYS,
+  type ConfigKeysComplete,
+  PanelCardLogic,
+} from '../src/cards/panel';
 import type { HassConnection, HomeAssistant } from '../src/types';
 import { ent, flush, hass, mountCard } from './helpers';
 
@@ -146,13 +151,75 @@ describe('PanelCardLogic', () => {
   });
 });
 
+describe('iconModel', () => {
+  it('is null without an icon and for an empty icon', async () => {
+    expect((await mount({ title: 'T' })).iconModel()).toBeNull();
+    expect((await mount({ title: 'T', icon: '' })).iconModel()).toBeNull();
+  });
+  it('resolves a plain icon with defaults', async () => {
+    const card = await mount({ title: 'T', icon: 'mdi:weather-sunny' });
+    expect(card.iconModel()).toEqual({ icon: 'mdi:weather-sunny', color: '', anim: '' });
+  });
+  it('keeps plain colour and animation and drops an unknown animation', async () => {
+    const ok = await mount({ title: 'T', icon: 'mdi:x', icon_color: 'red', icon_anim: 'spin' });
+    expect(ok.iconModel()).toEqual({ icon: 'mdi:x', color: 'red', anim: 'spin' });
+    const bad = await mount({
+      title: 'T',
+      icon: 'mdi:x',
+      icon_anim: 'wobble' as unknown as 'spin',
+    });
+    expect(bad.iconModel()?.anim).toBe('');
+  });
+  it('resolves templated icon, colour and animation live', async () => {
+    const { connection, subs } = mockConnection();
+    const card = await mount(
+      {
+        title: 'T',
+        icon: '{{ i }}',
+        icon_color: '{{ c }}',
+        icon_anim: '{{ a }}' as unknown as 'spin',
+      },
+      hass({}, { connection }),
+    );
+    await flush();
+    expect(card.iconModel()).toBeNull();
+    const send = (tpl: string, result: string) => subs.get(tpl)!({ result });
+    send('{{ i }}', ' mdi:weather-rainy ');
+    send('{{ c }}', 'blue');
+    send('{{ a }}', 'pulse');
+    await card.updateComplete;
+    expect(card.iconModel()).toEqual({ icon: 'mdi:weather-rainy', color: 'blue', anim: 'pulse' });
+    send('{{ a }}', 'wobble');
+    expect(card.iconModel()?.anim).toBe('');
+    send('{{ i }}', '');
+    expect(card.iconModel()).toBeNull();
+  });
+  it('still requires one of title, source, body', () => {
+    const card = new T();
+    expect(() => {
+      card.setConfig({ type: 'x-panel', icon: 'mdi:x' });
+    }).toThrow('x-panel: set at least one of title, source, body');
+  });
+});
+
+describe('config keys', () => {
+  it('list the icon options and stay complete', () => {
+    const complete: ConfigKeysComplete = true;
+    expect(complete).toBe(true);
+    expect(CONFIG_KEYS).toEqual(expect.arrayContaining(['icon', 'icon_color', 'icon_anim']));
+  });
+});
+
 describe('editor', () => {
-  it('edits title, source, body, entity, size and the actions', () => {
+  it('edits title, source, body, icon, entity, size and the actions', () => {
     const schema = T.getConfigForm().schema;
     expect(schema.map((f) => f.name)).toEqual([
       'title',
       'source',
       'body',
+      'icon',
+      'icon_color',
+      'icon_anim',
       'entity',
       'size',
       'tap_action',
@@ -163,6 +230,11 @@ describe('editor', () => {
     expect(field('source')).toEqual({ text: { multiline: true } });
     expect(field('body')).toEqual({ text: { multiline: true } });
     expect(field('size')).toEqual({ select: { mode: 'dropdown', options: ['s', 'm', 'l'] } });
+    expect(field('icon')).toEqual({ icon: {} });
+    expect(field('icon_color')).toEqual({ text: {} });
+    expect(field('icon_anim')).toEqual({
+      select: { mode: 'dropdown', options: ['spin', 'float', 'pulse'] },
+    });
     expect(field('hold_action')).toEqual({ ui_action: {} });
     const form = T.getConfigForm();
     for (const name of ['source', 'body']) {

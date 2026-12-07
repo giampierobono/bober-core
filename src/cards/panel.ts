@@ -4,12 +4,16 @@ import {
   computeLabel,
   entityField,
   type HaConfigForm,
+  iconField,
   selectField,
   textField,
 } from '../editor';
 import { MARKUP_HELP } from '../markup';
 import { TemplateController } from '../template';
 import type { ActionConfig } from '../types';
+
+/** The icon animations. */
+export type PanelIconAnim = 'spin' | 'float' | 'pulse';
 
 /** Base font scale of the panel; a card set maps each to its sizes. */
 export type PanelSize = 's' | 'm' | 'l';
@@ -19,13 +23,17 @@ export type PanelSize = 's' | 'm' | 'l';
  * Home Assistant template (`{{ ... }}` / `{% ... %}`), rendered live. A card set
  * shows `title` as text and `source` and `body` through `renderMarkup`, so a
  * result like `<span class="a">DRYING 12 MIN</span>` keeps its whitelisted tags
- * and classes and anything else shows as text.
+ * and classes and anything else shows as text. `icon`, `icon_color` and `icon_anim`
+ * work like the tile's: plain text or a template, rendered live.
  */
 export interface BoberPanelConfig {
   type: string;
   title?: string;
   source?: string;
   body?: string;
+  icon?: string;
+  icon_color?: string;
+  icon_anim?: PanelIconAnim;
   entity?: string;
   size?: PanelSize | null;
   tap_action?: ActionConfig;
@@ -37,6 +45,9 @@ export const CONFIG_KEYS = [
   'title',
   'source',
   'body',
+  'icon',
+  'icon_color',
+  'icon_anim',
   'entity',
   'size',
   'tap_action',
@@ -54,7 +65,11 @@ export type ConfigKeysComplete<
 
 const SIZES: readonly PanelSize[] = ['s', 'm', 'l'];
 
-const FIELDS = ['title', 'source', 'body'] as const;
+const ANIMS: readonly PanelIconAnim[] = ['spin', 'float', 'pulse'];
+
+const FIELDS = ['title', 'source', 'body', 'icon', 'icon_color', 'icon_anim'] as const;
+/** The options that make up the panel's content; at least one of the first three is required. */
+const CONTENT = ['title', 'source', 'body'] as const;
 type Field = (typeof FIELDS)[number];
 
 /** An option as text: YAML may give a number; null and unset are empty. */
@@ -77,6 +92,9 @@ export abstract class PanelCardLogic extends BoberBaseCard<BoberPanelConfig> {
         textField('title'),
         textField('source', { multiline: true }),
         textField('body', { multiline: true }),
+        iconField(),
+        textField('icon_color'),
+        selectField('icon_anim', [...ANIMS]),
         entityField(),
         selectField('size', [...SIZES]),
         actionField('tap_action'),
@@ -105,7 +123,7 @@ export abstract class PanelCardLogic extends BoberBaseCard<BoberPanelConfig> {
 
   protected override validateConfig(config: Partial<BoberPanelConfig>): void {
     const name = (this.constructor as typeof PanelCardLogic).cardType;
-    if (FIELDS.every((key) => text(config[key]) === '')) {
+    if (CONTENT.every((key) => text(config[key]) === '')) {
       throw new Error(`${name}: set at least one of title, source, body`);
     }
     const size: unknown = config.size;
@@ -134,6 +152,22 @@ export abstract class PanelCardLogic extends BoberBaseCard<BoberPanelConfig> {
   /** The latest text of `field`: plain text as is, a template's latest result (`''` before it). */
   protected fieldText(field: Field): string {
     return this.templates[field].value;
+  }
+
+  /**
+   * The title-row icon with live templates resolved, or `null` when `icon` is empty or
+   * its template has not produced a result yet. An `icon_anim` other than spin, float
+   * or pulse is `''`.
+   */
+  iconModel(): { icon: string; color: string; anim: '' | PanelIconAnim } | null {
+    const icon = this.fieldText('icon').trim();
+    if (icon === '') return null;
+    const anim = this.fieldText('icon_anim').trim() as PanelIconAnim;
+    return {
+      icon,
+      color: this.fieldText('icon_color').trim(),
+      anim: ANIMS.includes(anim) ? anim : '',
+    };
   }
 
   override getCardSize(): number {
