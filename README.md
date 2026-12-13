@@ -1,15 +1,34 @@
 # bober-core
 
-The shared logic of the Bober card sets for Home Assistant Lovelace: configuration types, semantic
-card models, abstract card logic classes and registration helpers. It ships TypeScript source with
-no build step. A card set consumes it as a git dependency and compiles it with its own toolchain,
-adding the look: colours, words, CSS and markup.
+The shared logic of the Bober card sets for Home Assistant: 25 cards without a look. The core brings
+the config, the models, the actions and the editor; a card set brings the colours, the words, the CSS
+and the markup.
 
-It is not a card set and it is not published to npm.
+[![Version](https://img.shields.io/github/v/tag/giampierobono/bober-core?label=version&color=7FC77F)](https://github.com/giampierobono/bober-core/tags)
+[![CI](https://github.com/giampierobono/bober-core/actions/workflows/ci.yml/badge.svg)](https://github.com/giampierobono/bober-core/actions/workflows/ci.yml)
+[![Lit 3](https://img.shields.io/badge/Lit-3-324FFF)](https://lit.dev/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-7FC77F)](LICENSE)
 
-## Using it in a card set
+This is a library for people who write a card set. To use the cards on a dashboard, install one of the
+sets built on it:
 
-### Install
+- [Bober Terminal](https://github.com/giampierobono/bober-terminal-cards): green on black, shell prompts.
+- [Boberopia](https://github.com/giampierobono/boberopia-cards): cozy pastel bricks and little creatures.
+
+## Features
+
+- 25 card logic classes: config validation, visual editor, stub config, sizes, watched entities and
+  service calls. You write the render and the CSS.
+- Semantic models: a card says `offline` or `on-target`, never "red" or "N/A".
+- Numbers, dates and times in the user's Home Assistant profile.
+- Live Home Assistant templates, and safe markup from their results.
+- Tap and hold with the same rules on cards and inner buttons, keyboard included.
+- A [dashboard strategy](docs/strategy.md) that builds a whole dashboard with your cards.
+- Plain TypeScript source, without a build step and without decorators.
+
+## Installation
+
+The core is a git dependency. It is not published to npm.
 
 ```json
 "dependencies": {
@@ -18,18 +37,14 @@ It is not a card set and it is not published to npm.
 }
 ```
 
-- Pin an exact tag (`#vX.Y.Z`). See [CHANGELOG.md](CHANGELOG.md).
-- **Never use `v1.0.0`.** Its reactive properties use Lit decorators, which break when the core is
-  compiled by a consumer's toolchain after a git install. `v1.0.1` and later have no decorators.
-- A git install runs the core's `prepare` script. npm fetches the commit into a temporary
-  directory, installs the core's dev dependencies there (the lint and test toolchain), runs
-  `prepare` and packs the published files into `node_modules`. This makes the first install slower.
-  Nothing from the dev toolchain ends up in your `node_modules/bober-core`.
+- Pin an exact tag (`#vX.Y.Z`); the versions are in the [changelog](CHANGELOG.md).
+- **Never use `v1.0.0`:** its decorators break when the core is installed from git.
+- The first install is slow: npm fetches the core's dev dependencies into a temporary folder to
+  prepare the package. None of them ends up in your `node_modules/bober-core`.
 
-### Lit is a peer
+### Vite
 
-`lit` is a peer dependency: the set provides it. The set's bundle must contain one copy of Lit,
-so tell Vite to dedupe it:
+`lit` is a peer dependency, and the bundle must contain one copy of it:
 
 ```ts
 // vite.config.ts
@@ -40,7 +55,7 @@ export default defineConfig({
 
 ### Vitest
 
-The core is TypeScript source inside `node_modules`, so Vitest must transform it:
+The core is TypeScript inside `node_modules`, so Vitest must transform it:
 
 ```ts
 // vitest.config.ts
@@ -49,91 +64,117 @@ export default defineConfig({
 });
 ```
 
-### Subpath API
+## Quick start
 
-There is no root entry. Import each module by path:
-
-- `bober-core/<module>`: shared modules: `base-card`, `actions`, `press`, `format`, `icon`,
-  `markup`, `register`, `services`, `template`, `editor`, `types`, `clock`, `lists`, `globals`.
-- `bober-core/cards/<name>`: one module per card, e.g. `bober-core/cards/covers`. Each exports
-  the card's config type, `CONFIG_KEYS`, its model function(s) and an abstract
-  `<Name>CardLogic` class.
-- `bober-core/strategy/dashboard`: `defineDashboardStrategy()`, the generated dashboard.
-
-### The subclass contract
-
-A set's card subclasses `<Name>CardLogic`:
+Extend a logic class, draw the inside of the card and register it:
 
 ```ts
-import { CoversCardLogic } from 'bober-core/cards/covers';
+import { SelectCardLogic } from 'bober-core/cards/select';
+import { press } from 'bober-core/press';
 import { registerCard } from 'bober-core/register';
 import { css, html } from 'lit';
 
-export class MyCoversCard extends CoversCardLogic {
-  static override cardType = 'my-set-covers';
+export class MySelectCard extends SelectCardLogic {
+  static override cardType = 'my-set-select';
+
   static override styles = css`
-    /* the set's look */
+    .on {
+      font-weight: bold;
+    }
   `;
 
   protected override renderBody() {
-    return html`...`;
+    const m = this.model();
+    if (!m) return html`<p>No entity</p>`;
+    return html`<span>${m.name}</span> ${m.options.map(
+        (o) =>
+          html`<button
+            class=${o.current ? 'on' : ''}
+            ?disabled=${m.dead}
+            ${press({ tap: () => this.choose(m.entityId, o.value) })}
+          >
+            ${o.text}
+          </button>`,
+      )}`;
   }
 }
 
 registerCard(
-  { type: MyCoversCard.cardType, name: 'My Covers', description: '...' },
-  MyCoversCard,
+  { type: MySelectCard.cardType, name: 'My Select', description: 'Pick an option' },
+  MySelectCard,
   'https://example.invalid/my-set',
 );
 ```
 
-- **`static cardType`** is the element name. The stub config (`custom:<cardType>`) is built from
-  it. Pass `MyCard.cardType` to `registerCard`: it throws when the type is empty, when the class's
-  `cardType` is empty, or when the two differ.
-- **`renderBody()`** draws the inside of the card. The base wraps it in `ha-card`.
-- **`static styles`** is empty in the base: the core ships no CSS. The set supplies it all.
-- **`data-bober-own-action`**: every inner clickable element (button, row, slider) must carry it,
-  or a tap on it also fires the card's own tap action. The `press` directive from
-  `bober-core/press` sets it.
-- **`data-bober-fill`**: the base sets this host attribute when the card should stretch to its
-  grid cell (`fillsCell()`, or the per-card `fill` option). The set's CSS styles it.
-- **`--bober-icon-size`**: `renderIcon()` from `bober-core/icon` sizes its icon through this custom
-  property. It is the only `--bober-*` property the core uses.
-- **`innerCardMod()`** (camera card): return a card-mod style for the inner card, or `undefined`.
-- The logic class owns config validation, the editor schema, the stub config, watched entities,
-  sizes, service calls and controllers. Use the protected model accessors and command methods
-  (for example `rowModel(r)` and `coverCommand(entity, 'open')` on covers) rather than
-  re-deriving state or calling services in the render.
+That is a complete card: it validates its config, has a visual editor, follows its entity and calls
+`select_option`. On a dashboard it is:
 
-### The panel's icon
-
-`PanelCardLogic` takes `icon`, `icon_color` and `icon_anim` (`spin`, `float`, `pulse`) like the
-tile does: plain text or a Home Assistant template, rendered live. Its public `iconModel()`
-returns `{ icon, color, anim }` with the templates resolved, or `null` while `icon` is empty or
-still loading; an unknown animation resolves to `''`. The set decides where the icon goes and
-how it looks (`renderIcon()` from `bober-core/icon` draws it).
-
-### The dashboard strategy
-
-```ts
-import { defineDashboardStrategy } from 'bober-core/strategy/dashboard';
-
-defineDashboardStrategy({
-  type: 'my-set', // custom:my-set in a dashboard config
-  cardPrefix: 'my-set', // cards are emitted as custom:my-set-<card>
-  docsUrl: 'https://example.invalid/my-set',
-  name: 'My Set',
-  description: 'A dashboard generated from areas and devices',
-  copy: MY_COPY, // a StrategyCopy: every word of the generated views
-  headerExtras: { sweep: true }, // optional: extra options of every header card
-});
+```yaml
+type: custom:my-set-select
+entity: select.example_mode
 ```
 
-- `StrategyCopy` holds every word the dashboard shows: the default prompt, view titles, header
-  commands, section headings and panel texts. The core only places them.
-- `cardPrefix` must match the prefix of the set's `cardType`s.
-- `headerExtras` are added to every header card after `type`, `prompt` and `command`, and never
-  replace them. Without it the header cards carry only those three keys.
+## Card catalogue
+
+Every card has its own page with its options, model, methods and an example. The module is
+`bober-core/cards/<card>`. In the options tables, a default of `set` means that the card set picks it.
+
+| Card                                             | What it does                                                 | What the render reads             |
+| ------------------------------------------------ | ------------------------------------------------------------ | --------------------------------- |
+| [`action`](docs/cards/action.md)                 | Small command button with a required tap action.             | —                                 |
+| [`button`](docs/cards/button.md)                 | Big touch button, lit while its entity is on.                | `lit`, `small`                    |
+| [`camera`](docs/cards/camera.md)                 | Live camera with an overlay and an optional pan/tilt pad.    | `model()`                         |
+| [`clock`](docs/cards/clock.md)                   | Wall clock with a templated body and a night overlay.        | `timeText()`, `dateText()`        |
+| [`control`](docs/cards/control.md)               | Compact control row with the name and the state.             | `model()`                         |
+| [`countdown`](docs/cards/countdown.md)           | Countdown ring with the device status and detail rows.       | `model()`, `rows()`               |
+| [`covers`](docs/cards/covers.md)                 | Covers with position, open / stop / close, auto and lock.    | `rowModel(row)`                   |
+| [`docker-table`](docs/cards/docker-table.md)     | Docker process table: faults first, then by CPU.             | `tableModel()`                    |
+| [`event-log`](docs/cards/event-log.md)           | Log of state changes with day breaks and quiet entities.     | `logModel(now)`                   |
+| [`fan`](docs/cards/fan.md)                       | Fan panel with power, speed steps and presets.               | `model()`                         |
+| [`gallery`](docs/cards/gallery.md)               | Grid of snapshot images with their age.                      | `shotModel(image)`                |
+| [`gauges`](docs/cards/gauges.md)                 | Gauges with thresholds and a footer of values.               | `gauges()`, `footer()`            |
+| [`header`](docs/cards/header.md)                 | Banner with a global verdict, its issues and the time.       | `model()`                         |
+| [`kv`](docs/cards/kv.md)                         | Key/value list; a row opens its entity.                      | `rowModel(row, now)`              |
+| [`matrix`](docs/cards/matrix.md)                 | Number table: one row per metric, one column per period.     | `cell(row, id)`                   |
+| [`number`](docs/cards/number.md)                 | Stepper for `number` and `input_number` entities.            | `model()`                         |
+| [`panel`](docs/cards/panel.md)                   | Free-form panel with templated text and an icon.             | `fieldText(field)`, `iconModel()` |
+| [`restart-button`](docs/cards/restart-button.md) | Container restart button with live state and usage.          | `model()`                         |
+| [`select`](docs/cards/select.md)                 | Segmented selector for `select` and `input_select` entities. | `model()`                         |
+| [`setpoint`](docs/cards/setpoint.md)             | A value against its target, with a tolerance band.           | `model()`                         |
+| [`switchboard`](docs/cards/switchboard.md)       | Rows of toggle buttons; a hold opens the entity.             | `rowModels()`                     |
+| [`tile`](docs/cards/tile.md)                     | Status tile with a level, a value and an icon.               | `model()`                         |
+| [`uplink`](docs/cards/uplink.md)                 | Network routes between two nodes, each up or down.           | `linkModel()`                     |
+| [`vacuum`](docs/cards/vacuum.md)                 | Robot vacuum with its state, battery and commands.           | `model()`                         |
+| [`wg-peers`](docs/cards/wg-peers.md)             | WireGuard peer table.                                        | `peersModel()`                    |
+
+## Common options
+
+Every card accepts these; the base class handles them.
+
+- `tap_action` and `hold_action`: the standard Home Assistant
+  [actions](https://www.home-assistant.io/dashboards/actions/). A hold is a press of 500 ms or more.
+  The base runs them on every card that gets them, also where the card page does not list them.
+- `fill`: `true` or `false`, whether the card stretches to the height of its grid cell. Default `true`.
+
+## What a set provides
+
+| Piece                   | What it is                                                                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `static cardType`       | The element name. The stub config (`custom:<cardType>`) is built from it, and `registerCard()` throws when it is empty or differs from the registered type. |
+| `renderBody()`          | The inside of the card. The base wraps it in `ha-card`.                                                                                                     |
+| `static styles`         | All the CSS. The core ships none.                                                                                                                           |
+| `data-bober-own-action` | Attribute of every inner clickable element, or a tap on it also fires the card's action. The [`press`](docs/modules.md#press) directive sets it.            |
+| `data-bober-fill`       | Attribute the base sets on the card when it should fill its cell. Style it.                                                                                 |
+| `--bober-icon-size`     | Size that [`renderIcon()`](docs/modules.md#icon) asks for. Apply it in your CSS. It is the only `--bober-*` property of the core.                           |
+
+Read the state through the model accessors and act through the command methods, rather than deriving
+state again or calling services in the render.
+
+## Shared modules
+
+`bober-core/<module>` holds what the cards are built on: `base-card`, `register`, `press`, `actions`,
+`services`, `template`, `markup`, `format`, `icon`, `clock`, `editor`, `lists`, `types` and `globals`.
+There is no root entry. The reference is in [docs/modules.md](docs/modules.md).
 
 ## Conventions
 
@@ -178,3 +219,17 @@ matter.
 These flags are **not** supported, and a set that enables them for its own code must not
 type-check the core with them: `noPropertyAccessFromIndexSignature`, `exactOptionalPropertyTypes`
 and `noUncheckedIndexedAccess`.
+
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, code style, tests, adding a card and releases. The
+short version:
+
+```sh
+npm install
+npm run check   # lint, typecheck, tests twice
+```
+
+## License
+
+[MIT](LICENSE)
