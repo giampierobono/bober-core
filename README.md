@@ -1,6 +1,6 @@
 # bober-core
 
-The shared logic of the Bober card sets for Home Assistant: 25 cards without a look. The core brings
+The shared logic of the Bober card sets for Home Assistant: 26 cards without a look. The core brings
 the config, the models, the actions and the editor; a card set brings the colours, the words, the CSS
 and the markup.
 
@@ -17,7 +17,7 @@ sets built on it:
 
 ## Features
 
-- 25 card logic classes: config validation, visual editor, stub config, sizes, watched entities and
+- 26 card logic classes: config validation, visual editor, stub config, sizes, watched entities and
   service calls. You write the render and the CSS.
 - Semantic models: a card says `offline` or `on-target`, never "red" or "N/A".
 - Numbers, dates and times in the user's Home Assistant profile.
