@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New card logic `lan-devices`: the devices on the local network, from a sensor with a `devices` attribute.
+
 ## 1.2.0
 
 - Panel: `icon`, `icon_color` and `icon_anim` (`spin`, `float`, `pulse`), plain text or templates like the tile's. `PanelCardLogic.iconModel()` returns the resolved icon, or `null` when `icon` is empty or still loading; an unknown animation resolves to `''`.

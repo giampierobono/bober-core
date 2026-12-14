@@ -135,6 +135,7 @@ Every card has its own page with its options, model, methods and an example. The
 | [`gauges`](docs/cards/gauges.md)                 | Gauges with thresholds and a footer of values.               | `gauges()`, `footer()`            |
 | [`header`](docs/cards/header.md)                 | Banner with a global verdict, its issues and the time.       | `model()`                         |
 | [`kv`](docs/cards/kv.md)                         | Key/value list; a row opens its entity.                      | `rowModel(row, now)`              |
+| [`lan-devices`](docs/cards/lan-devices.md)       | Table of the devices on the local network.                   | `devicesModel()`                  |
 | [`matrix`](docs/cards/matrix.md)                 | Number table: one row per metric, one column per period.     | `cell(row, id)`                   |
 | [`number`](docs/cards/number.md)                 | Stepper for `number` and `input_number` entities.            | `model()`                         |
 | [`panel`](docs/cards/panel.md)                   | Free-form panel with templated text and an icon.             | `fieldText(field)`, `iconModel()` |
