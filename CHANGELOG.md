@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - New card logic `lan-devices`: the devices on the local network, from a sensor with a `devices` attribute.
 

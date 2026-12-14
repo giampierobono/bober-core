@@ -32,7 +32,7 @@ The core is a git dependency. It is not published to npm.
 
 ```json
 "dependencies": {
-  "bober-core": "git+https://github.com/giampierobono/bober-core.git#v1.2.0",
+  "bober-core": "git+https://github.com/giampierobono/bober-core.git#v1.3.0",
   "lit": "^3.3.3"
 }
 ```
